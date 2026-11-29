@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { iqd, iqdToUsd, num, round6, usd, usdToIqd } from "@/lib/money"
+import { iqdToUsd, num, round6, usdToIqd } from "@/lib/money"
 import { cn } from "@/lib/utils"
 import { NumberInput } from "./number-input"
 import { RateField } from "./rate-field"
@@ -66,7 +66,6 @@ export function MoneyInput({ value, onChange, rate, currency: given = "usd", onC
     setCur(next)
     onCurrencyChange?.(next)
   }
-  const amount = num(seen)
 
   // The rate box: its own text while typing; a different rate from outside (another record) shows afresh
   const [rateText, setRateText] = useState(r ? String(r) : "")
@@ -109,8 +108,6 @@ export function MoneyInput({ value, onChange, rate, currency: given = "usd", onC
           ))}
         </div>}
       </div>
-      {/* The same amount in the other currency */}
-      {!only && amount > 0 && r > 0 && <span className="text-end text-xs text-muted-foreground tabular-nums">{cur === "usd" ? iqd(usdToIqd(amount, r)) : usd(amount)}</span>}
       {onRate && (
         <RateField value={rateText} onChange={changeRate} />
       )}

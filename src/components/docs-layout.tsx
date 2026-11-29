@@ -46,9 +46,9 @@ export async function DocsLayout({ kind, children }: { kind: DocKind; children: 
                 title: `#${docNumber(r.number)}`,
                 subtitle: r.customer_name ?? t(sale ? "invoices.noCustomer" : "purchases.noSupplier"),
                 date: r.date,
-                // Both currencies: the invoice's own one first
+                // Only in the invoice's own currency
                 amount: <Amount usd={r.total_usd} rate={r.rate_per_100} mode={r.currency_mode} />,
-                text: `${usd(r.total_usd)} ${r.rate_per_100 ? iqd(usdToIqd(r.total_usd, r.rate_per_100)) : ""}`,
+                text: r.currency_mode === "iqd" && r.rate_per_100 ? iqd(usdToIqd(r.total_usd, r.rate_per_100)) : usd(r.total_usd),
                 badge: badge(r),
               }))}
             />

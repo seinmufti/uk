@@ -21,15 +21,7 @@ export function InvoiceDocument({ invoice, t, locale = "en", kind = "sale", clas
   const money = (n: number) => (mode === "iqd" ? iqd(toIqd(n)) : usd(n))
   const cur = mode === "iqd" ? "IQD" : "USD"
   const due = Math.max(0, invoice.total_usd - invoice.amount_paid_usd)
-  // Totals in the invoice's main currency (USD, or IQD in the IQD and USD → IQD modes)
-  const main = (n: number) => (mode === "usd" ? usd(n) : iqd(toIqd(n)))
-  // USD → IQD shows every amount in both currencies
-  const both = mode === "usd_iqd"
-  const pair = (n: number) => (both ? `${usd(n)} · ${iqd(toIqd(n))}` : main(n))
   const discounted = invoice.discount_usd > 0
-  // The other currency than the totals' (USD for IQD totals, IQD for USD totals)
-  // Only USD → IQD invoices show the other currency (USD under the IQD totals); USD-only and IQD-only never do
-  const other = (n: number) => (mode !== "usd_iqd" || !invoice.rate_per_100 ? "" : usd(n))
 
   return (
     <div className={cn("rounded-xl border bg-card p-5 shadow-sm md:p-8 print:border-0 print:p-0 print:shadow-none", className)}>
@@ -81,7 +73,7 @@ export function InvoiceDocument({ invoice, t, locale = "en", kind = "sale", clas
         </thead>
         <tbody>
           {invoice.items.map((item, i) => (
-            <tr key={item.id} className="border-b">
+            <tr key={item.id} className={cn("border-b font-medium", i % 2 === 1 && "bg-muted/60")}>
               <td className="py-2 text-muted-foreground">{i + 1}</td>
               <td className="py-2">{item.description}</td>
               <td className="py-2 text-end tabular-nums">{plain(item.qty, 3)}</td>
@@ -97,7 +89,7 @@ export function InvoiceDocument({ invoice, t, locale = "en", kind = "sale", clas
         {discounted ? (
           <>
             <Line label={t(mode === "iqd" ? "invoices.totalIqd" : "invoices.subtotalUsd")} value={money(invoice.subtotal_usd)} />
-            <Line label={t("invoices.discount")} value={`− ${both ? pair(invoice.discount_usd) : money(invoice.discount_usd)}`} />
+            <Line label={t("invoices.discount")} value={`− ${money(invoice.discount_usd)}`} />
             {mode === "usd_iqd" && <Line label={t("invoices.afterDiscountUsd")} value={usd(invoice.total_usd)} />}
           </>
         ) : (
@@ -110,19 +102,16 @@ export function InvoiceDocument({ invoice, t, locale = "en", kind = "sale", clas
           </span>
           <span className="flex flex-col items-end font-semibold tabular-nums">
             <bdi dir="ltr">{mode === "usd" ? usd(invoice.total_usd) : iqd(toIqd(invoice.total_usd))}</bdi>
-            {/* The other currency, small (USD → IQD already lists the USD total above) */}
-            {!both && other(invoice.total_usd) && <bdi dir="ltr" className="text-xs font-normal text-muted-foreground">{other(invoice.total_usd)}</bdi>}
           </span>
         </div>
         {invoice.amount_paid_usd > 0 && !paid && (
           <>
-            {/* Paid and still owed, in both currencies */}
-            <Line label={t("invoices.paidAmount")} value={main(invoice.amount_paid_usd)} sub={other(invoice.amount_paid_usd)} />
+            {/* Paid and still owed, in the currency they were typed in */}
+            <Line label={t("invoices.paidAmount")} value={money(invoice.amount_paid_usd)} />
             <div className="flex justify-between gap-4 font-medium">
               <span>{t("invoices.balanceDue")}</span>
               <span className="flex flex-col items-end tabular-nums text-amber-700 dark:text-amber-400">
-                <bdi dir="ltr">{main(due)}</bdi>
-                <bdi dir="ltr" className="text-xs font-normal text-muted-foreground">{other(due)}</bdi>
+                <bdi dir="ltr">{money(due)}</bdi>
               </span>
             </div>
           </>

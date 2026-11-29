@@ -95,9 +95,6 @@ export function InvoiceForm({
   const paidLines = payment === "full" ? netLines : payment === "none" ? 0 : Math.min(num(paidText), netLines)
   const dueLines = Math.max(0, netLines - paidLines)
   const coversTotal = payment === "part" && netLines > 0 && num(paidText) >= netLines
-  // The same amount in the other currency (shown small next to amounts typed in one)
-  // Only USD → IQD shows the other currency; USD-only and IQD-only invoices never do
-  const other = (n: number) => (mode !== "usd_iqd" || !num(rate) ? "" : iqd(usdToIqd(n, num(rate))))
   const owesSomething = payment !== "full" && !coversTotal
   const paidBox = useRef<HTMLDivElement>(null)
 
@@ -270,8 +267,6 @@ export function InvoiceForm({
           </span>
           <span className={cn("flex flex-col items-end text-lg font-semibold tabular-nums", AREA.total)}>
             {mode === "usd" ? usd(totalUsd) : iqd(totalIqd)}
-            {/* The other currency too (USD → IQD already shows the USD total above) */}
-            {mode !== "usd_iqd" && netLines > 0 && other(netLines) && <span className="text-xs font-normal text-muted-foreground">{other(netLines)}</span>}
           </span>
         </div>
       </div>
@@ -307,12 +302,11 @@ export function InvoiceForm({
           </div>
         </div>
         {paidLines > 0 && (
-          // What was paid, in both currencies
+          // What was paid, in the currency typed
           <div className="flex items-center justify-between text-sm">
             <span className="text-muted-foreground">{t("invoices.paidAmount")}</span>
             <span className="flex flex-col items-end font-medium tabular-nums">
               {money(paidLines)}
-              {other(paidLines) && <span className="text-xs font-normal text-muted-foreground">{other(paidLines)}</span>}
             </span>
           </div>
         )}
@@ -320,7 +314,6 @@ export function InvoiceForm({
           <span className="text-muted-foreground">{t("invoices.balanceDue")}</span>
           <span className={cn("flex flex-col items-end font-semibold tabular-nums", dueLines > 0 ? "text-amber-700 dark:text-amber-400" : AREA.total)}>
             {money(dueLines)}
-            {dueLines > 0 && other(dueLines) && <span className="text-xs font-normal text-muted-foreground">{other(dueLines)}</span>}
           </span>
         </div>
         {owesSomething && (

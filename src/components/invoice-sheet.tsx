@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils"
 
 /**
  * The printed invoice (print / PDF), laid out like a shop's receipt book: the business's name in Kurdish
- * and English around the logo, a contact strip, the customer and invoice details, the lines, a notes box
- * beside the totals, and signature lines. Labels are in the chosen language; the business name is always
+ * and English around the logo, a contact strip, the customer and invoice details, the lines,
+ * the totals, and signature lines. Labels are in the chosen language; the business name is always
  * in Kurdish (and English).
  */
 /** A customer invoice prints as a payment invoice (no signatures) or a quotation (with signature lines). */
@@ -24,13 +24,11 @@ export function InvoiceSheet({ invoice, lang, kind = "sale", variant }: { invoic
   const paid = invoice.status === "paid"
   const mode = invoice.currency_mode
   const toIqd = (n: number) => usdToIqd(n, invoice.rate_per_100)
-  // Lines are in the invoice's own currency only; the other one shows in the totals
+  // Amounts in the currency they were typed in (the lines' currency): never converted alongside
   const money = (n: number) => (mode === "iqd" ? iqd(toIqd(n)) : usd(n))
   const cur = mode === "iqd" ? "IQD" : "USD"
   // The totals' main currency (IQD for USD → IQD and IQD invoices), and the other one
   const main = (n: number) => (mode === "usd" ? usd(n) : iqd(toIqd(n)))
-  // USD → IQD invoices show both currencies; USD-only and IQD-only ones never show the other
-  const other = (n: number) => (mode !== "usd_iqd" || !invoice.rate_per_100 ? null : usd(n))
   const due = Math.max(0, invoice.total_usd - invoice.amount_paid_usd)
   const discounted = invoice.discount_usd > 0
 
@@ -71,21 +69,21 @@ export function InvoiceSheet({ invoice, lang, kind = "sale", variant }: { invoic
       {/* The lines */}
       <table className="mt-5 w-full border-collapse border border-neutral-400 text-[13px]">
         <thead>
-          <tr data-keep className="bg-amber-500 text-neutral-950">
-            <th className="w-10 border border-amber-600 px-2 py-1.5 text-center font-semibold">#</th>
-            <th className="border border-amber-600 px-2 py-1.5 text-start font-semibold">{t("common.description")}</th>
-            <th className="w-16 border border-amber-600 px-2 py-1.5 text-center font-semibold">{t("common.qty")}</th>
-            <th className="w-32 border border-amber-600 px-2 py-1.5 text-end font-semibold">
+          <tr data-keep className="bg-neutral-900 text-white">
+            <th className="w-10 border border-neutral-700 px-2 py-1.5 text-center font-semibold">#</th>
+            <th className="border border-neutral-700 px-2 py-1.5 text-start font-semibold">{t("common.description")}</th>
+            <th className="w-16 border border-neutral-700 px-2 py-1.5 text-center font-semibold">{t("common.qty")}</th>
+            <th className="w-32 border border-neutral-700 px-2 py-1.5 text-end font-semibold">
               {t("invoices.cost")} ({cur})
             </th>
-            <th className="w-36 border border-amber-600 px-2 py-1.5 text-end font-semibold">
+            <th className="w-36 border border-neutral-700 px-2 py-1.5 text-end font-semibold">
               {t("common.total")} ({cur})
             </th>
           </tr>
         </thead>
         <tbody>
           {invoice.items.map((item, i) => (
-            <tr data-keep key={item.id ?? i} className="break-inside-avoid">
+            <tr data-keep key={item.id ?? i} className={cn("break-inside-avoid font-medium", i % 2 === 1 ? "bg-neutral-100" : "bg-white")}>
               <td className="border border-neutral-300 px-2 py-1.5 text-center text-neutral-500">{i + 1}</td>
               <td className="border border-neutral-300 px-2 py-1.5">{item.description}</td>
               <td className="border border-neutral-300 px-2 py-1.5 text-center tabular-nums">{plain(item.qty, 3)}</td>
@@ -100,12 +98,8 @@ export function InvoiceSheet({ invoice, lang, kind = "sale", variant }: { invoic
         </tbody>
       </table>
 
-      {/* Notes beside the totals: never split across two pages (moves to the next page whole) */}
-      <section data-keep className="mt-5 grid break-inside-avoid grid-cols-[1fr_300px] items-start gap-6">
-        <div className="relative min-h-32 rounded-xl border-2 border-neutral-400 p-4 pt-5">
-          <span className="absolute -top-3 end-4 rounded bg-neutral-800 px-2 py-0.5 text-xs font-semibold text-white">{t("common.notes")}</span>
-          <p className="whitespace-pre-wrap">{invoice.notes}</p>
-        </div>
+      {/* The totals (notes stay in the app, not on the sheet): never split across two pages */}
+      <section data-keep className="ms-auto mt-5 w-[300px] break-inside-avoid">
         <div className="grid gap-1">
           {discounted && (
             <>
@@ -119,10 +113,9 @@ export function InvoiceSheet({ invoice, lang, kind = "sale", variant }: { invoic
             strong
             label={t(mode === "usd" ? (discounted ? "invoices.afterDiscountUsd" : "invoices.totalUsd") : discounted ? "invoices.afterDiscountIqd" : "invoices.totalIqd")}
             value={main(invoice.total_usd)}
-            sub={mode !== "usd_iqd" ? other(invoice.total_usd) : null}
           />
-          <Sum label={t("invoices.paidAmount")} value={main(invoice.amount_paid_usd)} sub={other(invoice.amount_paid_usd)} />
-          <Sum strong label={t("invoices.balanceDue")} value={main(due)} sub={other(due)} tone={due > 0 ? "due" : undefined} />
+          <Sum label={t("invoices.paidAmount")} value={money(invoice.amount_paid_usd)} />
+          <Sum strong label={t("invoices.balanceDue")} value={money(due)} tone={due > 0 ? "due" : undefined} />
         </div>
       </section>
 
@@ -162,17 +155,12 @@ function SheetHead() {
           </div>
         </header>
   
-        {/* Contact strip */}
-        <div data-keep className="mt-4 flex overflow-hidden rounded-md text-sm font-semibold" dir="rtl">
-          <div className="flex flex-1 items-center gap-2 bg-amber-500 px-4 py-2 font-[family-name:var(--font-arabic)] text-neutral-950">
-            <svg viewBox="0 0 24 24" className="size-4 shrink-0 fill-current" aria-hidden="true">
-              <path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" />
-            </svg>
+        {/* Address, then the phone numbers under it: plain black text */}
+        <div data-keep className="mt-4 grid gap-1 text-center text-sm font-semibold text-neutral-950">
+          <div className="font-[family-name:var(--font-arabic)]" dir="rtl">
             {COMPANY.address}
           </div>
-          <div className="flex flex-1 items-center justify-center gap-2 bg-neutral-900 px-4 py-2 text-amber-400" dir="ltr">
-            {COMPANY.phones.map(intlPhone).join("  -  ")}
-          </div>
+          <div dir="ltr">{COMPANY.phones.map(intlPhone).join("  -  ")}</div>
         </div>
     </>
   )
@@ -267,10 +255,10 @@ export function ReceiptSheet({ receipt, party, lang }: { receipt: Receipt; party
       {/* What was paid, as one line */}
       <table className="mt-5 w-full border-collapse border border-neutral-400 text-[13px]">
         <thead>
-          <tr data-keep className="bg-amber-500 text-neutral-950">
-            <th className="w-10 border border-amber-600 px-2 py-1.5 text-center font-semibold">#</th>
-            <th className="border border-amber-600 px-2 py-1.5 text-start font-semibold">{t("common.description")}</th>
-            <th className="w-40 border border-amber-600 px-2 py-1.5 text-end font-semibold">
+          <tr data-keep className="bg-neutral-900 text-white">
+            <th className="w-10 border border-neutral-700 px-2 py-1.5 text-center font-semibold">#</th>
+            <th className="border border-neutral-700 px-2 py-1.5 text-start font-semibold">{t("common.description")}</th>
+            <th className="w-40 border border-neutral-700 px-2 py-1.5 text-end font-semibold">
               {t("receipts.amount")} ({cur})
             </th>
           </tr>
@@ -286,11 +274,7 @@ export function ReceiptSheet({ receipt, party, lang }: { receipt: Receipt; party
         </tbody>
       </table>
 
-      <section data-keep className="mt-5 grid break-inside-avoid grid-cols-[1fr_300px] items-start gap-6">
-        <div className="relative min-h-32 rounded-xl border-2 border-neutral-400 p-4 pt-5">
-          <span className="absolute -top-3 end-4 rounded bg-neutral-800 px-2 py-0.5 text-xs font-semibold text-white">{t("common.notes")}</span>
-          <p className="whitespace-pre-wrap">{receipt.notes}</p>
-        </div>
+      <section data-keep className="ms-auto mt-5 w-[300px] break-inside-avoid">
         <div className="grid gap-1">
           <Sum strong label={`${t("receipts.amount")} (${cur})`} value={amount} />
         </div>
