@@ -4,14 +4,18 @@ import { num } from "./money"
 
 const SOURCE = "https://borsa-alam.com/get_prices.php"
 let lastSaved = 0
+// The last rate read, kept here for 5 minutes (Next's fetch cache kept serving an old copy, so it isn't used)
+const FRESH_MS = 5 * 60 * 1000
+let memo: { rate: number; at: number } | null = null
 
 /**
  * Today's USD sell rate in IQD per 100 USD (e.g. 169350), from borsa-alam. Checked again every 5 minutes.
  * When the site can't be reached, the last rate we saw (kept in settings) is used; null if there's none.
  */
 export async function getRate(): Promise<{ rate: number; live: boolean } | null> {
+  if (memo && Date.now() - memo.at < FRESH_MS) return { rate: memo.rate, live: true }
   try {
-    const res = await fetch(SOURCE, { next: { revalidate: 300 }, signal: AbortSignal.timeout(6000) })
+    const res = await fetch(SOURCE, { cache: "no-store", signal: AbortSignal.timeout(6000) })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const rows = (await res.json()) as { id: number; sell_rate: string }[]
     const row = rows.find((r) => r.id === 1) ?? rows[0]
@@ -23,6 +27,7 @@ export async function getRate(): Promise<{ rate: number; live: boolean } | null>
       lastSaved = rate
       void db().from("settings").update({ last_rate_per_100: rate }).eq("id", 1).then(() => {})
     }
+    memo = { rate, at: Date.now() }
     return { rate, live: true }
   } catch {
     if (!DB_READY) return null
