@@ -13,7 +13,7 @@ export async function AuthCard({ title, subtitle, children }: { title: string; s
       </div>
       <div className="w-full max-w-sm rounded-xl border bg-background p-6 shadow-sm">
         <div className="mb-6 flex items-center gap-2">
-          <Image src={logo} alt="UK PVC & Aluminum" height={56} priority className="h-14 w-auto rounded-lg dark:bg-white dark:p-1" />
+          <Image src={logo} alt="UK PVC & Aluminum" height={56} priority className="h-14 w-auto" />
           <span className="text-lg font-semibold">{t("app.name")}</span>
         </div>
         <h1 className="text-xl font-semibold">{title}</h1>
