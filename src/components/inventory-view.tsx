@@ -3,7 +3,7 @@
 import { Pencil, Plus } from "lucide-react"
 import { Amount } from "@/components/amount"
 import Link from "next/link"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
@@ -40,9 +40,16 @@ export function InventoryView({ kind, items, totals }: { kind: InventoryKind; it
         title={t("inventory.title")}
         tabs={<LinkTabs active={kind} tabs={INVENTORY_KINDS.map((k) => ({ value: k, href: `/inventory?tab=${k}`, label: t(`inventory.kind.${k}`) }))} />}
         actions={
-          <Button onClick={() => editor.openNew({ kind })}>
-            <Plus /> {t("inventory.new")}
-          </Button>
+          // Stock comes only from purchases: adding stock is making a purchase
+          kind === "stock" ? (
+            <Link href="/purchases/new" className={buttonVariants()}>
+              <Plus /> {t("purchases.new")}
+            </Link>
+          ) : (
+            <Button onClick={() => editor.openNew({ kind })}>
+              <Plus /> {t("inventory.new")}
+            </Button>
+          )
         }
       />
       <div className="grid gap-3 sm:grid-cols-3">
@@ -89,7 +96,8 @@ export function InventoryView({ kind, items, totals }: { kind: InventoryKind; it
                   )}
                 </TableCell>
                 <TableCell>
-                  <div className="flex justify-end gap-1">
+                  {/* Stock from a purchase is changed on its purchase */}
+                  {!item.source_purchase_id && <div className="flex justify-end gap-1">
                     <Button
                       variant="ghost"
                       size="icon-sm"
@@ -101,7 +109,7 @@ export function InventoryView({ kind, items, totals }: { kind: InventoryKind; it
                       <Pencil />
                     </Button>
                     <DeleteButton action={() => deleteInventoryItem(item.id)} />
-                  </div>
+                  </div>}
                 </TableCell>
               </TableRow>
             ))}

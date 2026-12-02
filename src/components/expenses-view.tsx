@@ -12,8 +12,9 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { useI18n } from "@/i18n/provider"
 import { deleteExpense, saveExpense } from "@/lib/actions/records"
 import { formatDate, today } from "@/lib/dates"
-import { EXPENSE_CATEGORIES, type AmountCurrency, type Expense, type ExpenseCategory } from "@/lib/data/types"
-import { num } from "@/lib/money"
+import { EXPENSE_CATEGORIES, type AmountCurrency, type Expense, type ExpenseCategory, type PurchaseRow } from "@/lib/data/types"
+import Link from "next/link"
+import { docNumber, num } from "@/lib/money"
 import { DateInput } from "./date-input"
 import { DeleteButton } from "./delete-button"
 import { Field, NativeSelect } from "./form-bits"
@@ -26,14 +27,15 @@ import { useAction } from "./use-action"
 // currency / rate: what the amount was typed in, and the rate then
 const blank = () => ({ date: today(), category: "other" as ExpenseCategory, description: "", amount_usd: "", recurring: false, currency: "usd" as AmountCurrency, rate_per_100: null as number | null })
 
-export function ExpensesView({ expenses, from, to, category }: { expenses: Expense[]; from: string; to: string; category: string }) {
+export function ExpensesView({ expenses, purchases = [], from, to, category }: { expenses: Expense[]; purchases?: PurchaseRow[]; from: string; to: string; category: string }) {
   const { t, locale } = useI18n()
   const router = useRouter()
   const { pending, run } = useAction()
   const editor = useEditor(blank)
   const todayRate = useRate()
   const { form, set } = editor
-  const total = expenses.reduce((s, e) => s + e.amount_usd, 0)
+  const total = expenses.reduce((s, e) => s + e.amount_usd, 0) + purchases.reduce((s, p) => s + p.total_usd, 0)
+  const empty = expenses.length === 0 && purchases.length === 0
 
   const filter = (patch: Record<string, string>) => {
     const params = new URLSearchParams({ from, to, category, ...patch })
@@ -86,7 +88,7 @@ export function ExpensesView({ expenses, from, to, category }: { expenses: Expen
             </TableRow>
           </TableHeader>
           <TableBody>
-            {expenses.length === 0 && (
+            {empty && (
               <TableRow>
                 <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
                   {t("expenses.empty")}
@@ -136,8 +138,23 @@ export function ExpensesView({ expenses, from, to, category }: { expenses: Expen
                 </TableCell>
               </TableRow>
             ))}
+            {/* Purchases bought for expenses: changed on the purchase */}
+            {purchases.map((p) => (
+              <TableRow key={p.id}>
+                <TableCell className="whitespace-nowrap">{formatDate(p.date, locale)}</TableCell>
+                <TableCell>
+                  <Link href={`/purchases/${p.id}`} className="font-medium underline-offset-4 hover:underline">
+                    #{docNumber(p.number)}
+                    {p.customer_name ? ` · ${p.customer_name}` : ""}
+                  </Link>
+                </TableCell>
+                <TableCell className="hidden sm:table-cell">{t("nav.purchases")}</TableCell>
+                <TableCell className="text-end tabular-nums"><Amount usd={p.total_usd} rate={p.rate_per_100} mode={p.currency_mode} /></TableCell>
+                <TableCell />
+              </TableRow>
+            ))}
           </TableBody>
-          {expenses.length > 0 && (
+          {!empty && (
             <TableFooter>
               <TableRow>
                 <TableCell colSpan={3}>{t("common.total")}</TableCell>

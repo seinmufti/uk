@@ -35,8 +35,11 @@ export type DocKind = "sale" | "purchase"
  * A purchase invoice, in the same shape as a sales invoice so both use the same form and page:
  * customer / customer_id hold the supplier, and unit_price_usd the unit cost.
  */
-export type Purchase = Invoice & { sent_to_inventory: boolean }
-export type PurchaseRow = InvoiceRow & { sent_to_inventory: boolean }
+/** What a purchase was bought for: Stock (the default), Assets, or spent (Expenses) */
+export const PURCHASE_PURPOSES = ["stock", "asset", "expense"] as const
+export type PurchasePurpose = (typeof PURCHASE_PURPOSES)[number]
+export type Purchase = Invoice & { sent_to_inventory: boolean; purpose: PurchasePurpose }
+export type PurchaseRow = InvoiceRow & { sent_to_inventory: boolean; purpose: PurchasePurpose }
 
 // In the order they show: capital, stock, assets
 export const INVENTORY_KINDS = ["capital", "stock", "asset"] as const

@@ -83,7 +83,7 @@ export function InvoiceSheet({ invoice, lang, kind = "sale", variant }: { invoic
         </thead>
         <tbody>
           {invoice.items.map((item, i) => (
-            <tr data-keep key={item.id ?? i} className={cn("break-inside-avoid font-medium", i % 2 === 1 ? "bg-neutral-100" : "bg-white")}>
+            <tr data-keep key={item.id ?? i} className={cn("break-inside-avoid font-medium", i % 2 === 1 ? "bg-stripe" : "bg-white")}>
               <td className="border border-neutral-300 px-2 py-1.5 text-center text-neutral-500">{i + 1}</td>
               <td className="border border-neutral-300 px-2 py-1.5">{item.description}</td>
               <td className="border border-neutral-300 px-2 py-1.5 text-center tabular-nums">{plain(item.qty, 3)}</td>
@@ -145,12 +145,12 @@ function SheetHead() {
         {/* data-keep: blocks a picture export never cuts through (it starts a new page before them instead) */}
         <header data-keep className="grid grid-cols-[1fr_auto_1fr] items-center gap-4" dir="rtl">
           <div className="text-center font-[family-name:var(--font-arabic)]">
-            <div className="text-2xl leading-tight font-extrabold text-amber-600">{COMPANY.nameKu}</div>
+            <div className="text-2xl leading-tight font-extrabold text-blue-800">{COMPANY.nameKu}</div>
             <div className="mt-1 text-sm font-semibold text-neutral-700">{COMPANY.taglineKu}</div>
           </div>
-          <Image src={logo} alt="UK Group" width={120} height={120} loading="eager" className="size-[120px] rounded-full" />
+          <Image src={logo} alt="UK Aluminium" height={110} loading="eager" className="h-[110px] w-auto" />
           <div className="text-center" dir="ltr">
-            <div className="text-2xl leading-tight font-extrabold tracking-tight text-amber-600">{COMPANY.nameEn}</div>
+            <div className="text-2xl leading-tight font-extrabold tracking-tight text-blue-800">{COMPANY.nameEn}</div>
             <div className="mt-1 text-sm font-semibold text-neutral-700">{COMPANY.taglineEn}</div>
           </div>
         </header>

@@ -4,15 +4,17 @@ import { tracked } from "./tracked"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { DocSchema, settle, type DocInput } from "@/lib/doc-schema"
+import { PURCHASE_PURPOSES, type PurchasePurpose } from "@/lib/data/types"
 import { db, must } from "@/lib/db"
 import { getPurchase, nextPurchaseNumber } from "@/lib/data/purchases"
 import { num, round2, round6 } from "@/lib/money"
 import { fail, type ActionResult } from "./result"
 
-export type PurchaseInput = DocInput
+export type PurchaseInput = DocInput & { purpose?: PurchasePurpose }
 
 const refresh = () => {
   revalidatePath("/purchases", "layout")
+  revalidatePath("/expenses")
   revalidatePath("/debts")
   revalidatePath("/inventory")
   revalidatePath("/reports")
@@ -46,16 +48,48 @@ async function syncPayable(purchaseId: string) {
   else must(await db().from("debts").insert(values))
 }
 
+/**
+ * Stock and assets come only from purchases: a purchase bought for stock (or assets) has its lines as Stock
+ * (or Assets) rows, kept in step whenever it's saved (in its currency and rate) and gone when it's deleted.
+ * One bought for expenses has none: it shows on the Expenses page.
+ */
+async function syncStock(purchaseId: string) {
+  const p = await getPurchase(purchaseId)
+  if (!p) return
+  must(await db().from("inventory_items").delete().eq("source_purchase_id", purchaseId))
+  const lines = p.purpose === "expense" ? [] : p.items.filter((i) => i.qty > 0 || i.total_usd > 0)
+  if (lines.length)
+    must(
+      await db()
+        .from("inventory_items")
+        .insert(
+          lines.map((i) => ({
+            kind: p.purpose,
+            name: i.description,
+            qty: i.qty,
+            value_usd: round6(i.total_usd),
+            date: p.date,
+            source_purchase_id: p.id,
+            currency: p.currency_mode === "iqd" ? "iqd" : "usd",
+            rate_per_100: p.rate_per_100,
+          })),
+        ),
+    )
+  must(await db().from("purchases").update({ sent_to_inventory: true }).eq("id", purchaseId))
+}
+
 async function savePurchaseAction(id: string | null, input: PurchaseInput): Promise<ActionResult<{ id: string; number: number }>> {
   try {
-    const parsed = DocSchema.parse(input)
+    const { purpose: givenPurpose, ...doc } = input
+    const purpose = z.enum(PURCHASE_PURPOSES).default("stock").parse(givenPurpose)
+    const parsed = DocSchema.parse(doc)
     const { items: lines, customer_id, ...rest } = parsed
     const m = settle(parsed)
     // The form's "paid" counts payments already made on the purchase's debt; only the rest was paid when bought
     const debtPaid = id ? num(must(await db().from("debts").select("paid_usd").eq("purchase_id", id).maybeSingle())?.paid_usd) : 0
     const upfront = round6(Math.max(0, m.paid - debtPaid))
     // Stored as the purchase's own columns: supplier, unit cost; "debt" while something is still owed
-    const row_values = { ...rest, supplier_id: customer_id, discount_usd: m.discount, amount_paid_usd: upfront, due_date: m.due_date, payment_status: m.fullyPaid ? "paid" : "debt" }
+    const row_values = { ...rest, purpose, supplier_id: customer_id, discount_usd: m.discount, amount_paid_usd: upfront, due_date: m.due_date, payment_status: m.fullyPaid ? "paid" : "debt" }
     const items = lines.map((i) => ({ description: i.description, qty: i.qty, unit_cost_usd: i.unit_price_usd }))
     let row: { id: string; number: number }
     if (id) {
@@ -74,38 +108,11 @@ async function savePurchaseAction(id: string | null, input: PurchaseInput): Prom
     }
     must(await db().from("purchase_items").insert(items.map((item, sort) => ({ ...item, sort, purchase_id: row.id }))))
     await syncPayable(row.id)
+    await syncStock(row.id)
     refresh()
     return { ok: true, ...row }
   } catch (e) {
     return fail(e instanceof z.ZodError ? e.issues[0].message : e)
-  }
-}
-
-/** Adds the purchase's items to inventory stock (once). */
-async function sendPurchaseToInventoryAction(id: string): Promise<ActionResult> {
-  try {
-    const p = await getPurchase(id)
-    if (!p) throw new Error("Purchase not found")
-    if (p.sent_to_inventory) throw new Error("Already sent to inventory")
-    must(
-      await db()
-        .from("inventory_items")
-        .insert(
-          p.items.map((i) => ({
-            kind: "stock",
-            name: i.description,
-            qty: i.qty,
-            value_usd: round2(i.total_usd),
-            date: p.date,
-            source_purchase_id: p.id,
-          })),
-        ),
-    )
-    must(await db().from("purchases").update({ sent_to_inventory: true }).eq("id", id))
-    refresh()
-    return { ok: true }
-  } catch (e) {
-    return fail(e)
   }
 }
 
@@ -115,6 +122,8 @@ async function deletePurchaseAction(id: string): Promise<ActionResult> {
     const debt = must(await db().from("debts").select("id").eq("purchase_id", id))
     const paid = debt.length ? must(await db().from("receipts").select("id").in("debt_id", debt.map((d) => d.id)).limit(1)) : []
     if (paid.length) throw new Error("Payments were recorded for this purchase. Delete those receipts first.")
+    // Its stock goes with it
+    must(await db().from("inventory_items").delete().eq("source_purchase_id", id))
     must(await db().from("purchases").delete().eq("id", id))
     refresh()
     return { ok: true }
@@ -125,5 +134,4 @@ async function deletePurchaseAction(id: string): Promise<ActionResult> {
 
 // Each action is one change in the history (undo / redo as a unit)
 export const savePurchase = tracked(savePurchaseAction)
-export const sendPurchaseToInventory = tracked(sendPurchaseToInventoryAction)
 export const deletePurchase = tracked(deletePurchaseAction)

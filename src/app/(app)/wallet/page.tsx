@@ -32,10 +32,6 @@ export default async function WalletPage() {
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 p-4 md:p-6">
       <PageHeader title={t("wallet.title")} />
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-lg border p-3">
-          <div className="text-xs text-muted-foreground">{t("wallet.balance")}</div>
-          <Totals value={wallet.balance} tone={(n) => (n >= 0 ? green : red)} />
-        </div>
         <div className={cn("rounded-lg border p-3", green)}>
           <div className="text-xs text-muted-foreground">{t("wallet.in")}</div>
           <Totals value={wallet.moneyIn} />
@@ -43,6 +39,11 @@ export default async function WalletPage() {
         <div className={cn("rounded-lg border p-3", red)}>
           <div className="text-xs text-muted-foreground">{t("wallet.out")}</div>
           <Totals value={wallet.moneyOut} />
+        </div>
+        {/* In, Out, then the Balance */}
+        <div className="rounded-lg border p-3">
+          <div className="text-xs text-muted-foreground">{t("wallet.balance")}</div>
+          <Totals value={wallet.balance} tone={(n) => (n >= 0 ? green : red)} />
         </div>
       </div>
       <div className="overflow-x-auto rounded-lg border">

@@ -280,6 +280,7 @@ const ckb: DeepPartial<Messages> = {
     payment_debt: "بە قەرز (قەرزی دابینکەر)",
     amountPaid: "بڕی دراو ئێستا (USD)",
     owed: "قەرزی دابینکەر",
+    purpose: "کڕدرا بۆ",
     sendToInventory: "ناردن بۆ کۆگا",
     sentToInventory: "لە کۆگادایە",
     sentToast: "کاڵاکان زیادکران بۆ کۆگا",

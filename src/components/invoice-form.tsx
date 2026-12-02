@@ -12,7 +12,7 @@ import { saveInvoice } from "@/lib/actions/invoices"
 import { savePurchase } from "@/lib/actions/purchases"
 import { today } from "@/lib/dates"
 import { randomDemoInvoice } from "@/lib/demo-invoices"
-import type { CurrencyMode, DocKind, Invoice, Party } from "@/lib/data/types"
+import { PURCHASE_PURPOSES, type CurrencyMode, type DocKind, type Invoice, type Party, type Purchase, type PurchasePurpose } from "@/lib/data/types"
 import { docNumber, iqd, iqdToUsd, num, round2, round6, usd, usdToIqd } from "@/lib/money"
 import { cn } from "@/lib/utils"
 import { DateInput } from "./date-input"
@@ -57,6 +57,8 @@ export function InvoiceForm({
   const [customers, setCustomers] = useState(initialCustomers)
   const [customerId, setCustomerId] = useState(invoice?.customer_id ?? "")
   const [date, setDate] = useState(invoice?.date ?? today())
+  // Purchases: what it was bought for (Stock unless chosen otherwise)
+  const [purpose, setPurpose] = useState<PurchasePurpose>((invoice as Purchase | null | undefined)?.purpose ?? "stock")
   const [rate, setRate] = useState(String(invoice?.rate_per_100 ?? liveRate ?? ""))
   const [mode, setMode] = useState<CurrencyMode>(invoice?.currency_mode ?? "usd_iqd")
   const inIqd = mode === "iqd" // lines are typed and shown in IQD
@@ -126,20 +128,19 @@ export function InvoiceForm({
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
-    const save = kind === "sale" ? saveInvoice : savePurchase
+    const values = {
+      date,
+      customer_id: customerId || null,
+      rate_per_100: num(rate),
+      currency_mode: mode,
+      discount_usd: inIqd ? round6(iqdToUsd(discountLines, num(rate))) : discountLines,
+      amount_paid_usd: payment === "full" ? totalUsd : inIqd ? round6(iqdToUsd(paidLines, num(rate))) : paidLines,
+      due_date: owesSomething ? dueDate || null : null,
+      notes: notes || null,
+      items: rows.map((r) => ({ description: r.description, qty: num(r.qty), unit_price_usd: inIqd ? round6(iqdToUsd(num(r.cost), num(rate))) : num(r.cost) })),
+    }
     run(
-      () =>
-        save(invoice?.id ?? null, {
-          date,
-          customer_id: customerId || null,
-          rate_per_100: num(rate),
-          currency_mode: mode,
-          discount_usd: inIqd ? round6(iqdToUsd(discountLines, num(rate))) : discountLines,
-          amount_paid_usd: payment === "full" ? totalUsd : inIqd ? round6(iqdToUsd(paidLines, num(rate))) : paidLines,
-          due_date: owesSomething ? dueDate || null : null,
-          notes: notes || null,
-          items: rows.map((r) => ({ description: r.description, qty: num(r.qty), unit_price_usd: inIqd ? round6(iqdToUsd(num(r.cost), num(rate))) : num(r.cost) })),
-        }),
+      () => (kind === "sale" ? saveInvoice(invoice?.id ?? null, values) : savePurchase(invoice?.id ?? null, { ...values, purpose })),
       {
         success: invoice ? t("common.saved") : undefined,
         then: (saved) => {
@@ -166,6 +167,27 @@ export function InvoiceForm({
           </Button>
         )}
       </div>
+
+      {kind === "purchase" && (
+        // What it's bought for: Stock (its lines go to Stock), Assets, or Expenses
+        <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
+          <span className="text-muted-foreground">{t("purchases.purpose")}</span>
+          <div role="radiogroup" aria-label={t("purchases.purpose")} className="inline-flex rounded-lg border bg-card p-[3px] shadow-xs">
+            {PURCHASE_PURPOSES.map((p) => (
+              <button
+                key={p}
+                type="button"
+                role="radio"
+                aria-checked={purpose === p}
+                onClick={() => setPurpose(p)}
+                className={cn("rounded-md px-3 py-1 font-medium whitespace-nowrap transition-colors", purpose === p ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
+              >
+                {p === "expense" ? t("expenses.title") : t(`inventory.kind.${p}`)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className={cn("grid gap-4 sm:grid-cols-2", AREA.party)}>
         <Field label={t(W.party)}>

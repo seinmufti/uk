@@ -280,6 +280,7 @@ const ar: DeepPartial<Messages> = {
     payment_debt: "بالآجل (دين للمورد)",
     amountPaid: "المبلغ المدفوع الآن (USD)",
     owed: "مستحق للمورد",
+    purpose: "الغرض من الشراء",
     sendToInventory: "إرسال إلى المخزون",
     sentToInventory: "في المخزون",
     sentToast: "تمت إضافة المواد إلى المخزون",

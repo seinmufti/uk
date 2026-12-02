@@ -14,7 +14,7 @@ import { getPurchase } from "@/lib/data/purchases"
 import { purchaseDebtId, receiptsFor } from "@/lib/data/receipts"
 import { cn } from "@/lib/utils"
 
-/** A purchase invoice: the same page as a sales invoice, plus sending its items to inventory. */
+/** A purchase invoice: the same page as a sales invoice (its lines are in Stock). */
 export default async function PurchasePage({ params }: PageProps<"/purchases/[id]">) {
   const { id } = await params
   const [t, locale, p, receipts, debtId] = await Promise.all([getT(), getLocale(), getPurchase(id), receiptsFor({ purchaseId: id }), purchaseDebtId(id)])
@@ -26,12 +26,15 @@ export default async function PurchasePage({ params }: PageProps<"/purchases/[id
         <Link href="/purchases" className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "md:hidden")} aria-label={t("common.close")}>
           <ArrowLeft className="rtl:rotate-180" />
         </Link>
-        {p.sent_to_inventory && <Badge variant="secondary">{t("purchases.sentToInventory")}</Badge>}
+        {/* What it was bought for */}
+        <Badge variant="secondary">
+          {t("purchases.purpose")}: {p.purpose === "expense" ? t("expenses.title") : t(`inventory.kind.${p.purpose}`)}
+        </Badge>
         <div className="ms-auto flex flex-wrap gap-2">
           <Link href={`/purchases/${id}/edit`} className={buttonVariants({ variant: "outline" })}>
             <Pencil /> {t("common.edit")}
           </Link>
-          <PurchaseActions id={id} sent={p.sent_to_inventory} />
+          <PurchaseActions id={id} />
           <PrintDialog
             sheets={{
               en: <InvoicePaper invoice={p} lang="en" kind="purchase" />,

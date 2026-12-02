@@ -16,9 +16,9 @@ export async function listPurchases(): Promise<PurchaseRow[]> {
   const rows = must(
     await db()
       .from("purchases")
-      .select("id, number, date, due_date, supplier_id, currency_mode, rate_per_100, amount_paid_usd, discount_usd, sent_to_inventory, suppliers(name), purchase_items(qty, unit_cost_usd), debts(paid_usd)")
+      .select("id, number, date, due_date, supplier_id, currency_mode, rate_per_100, amount_paid_usd, discount_usd, sent_to_inventory, purpose, suppliers(name), purchase_items(qty, unit_cost_usd), debts(paid_usd)")
       .order("number", { ascending: false }),
-  ) as unknown as { id: string; number: number; date: string; due_date: string | null; supplier_id: string | null; currency_mode: Purchase["currency_mode"]; rate_per_100: string; amount_paid_usd: string; discount_usd: string; sent_to_inventory: boolean; suppliers: { name: string } | null; purchase_items: { qty: string; unit_cost_usd: string }[]; debts: { paid_usd: string }[] }[]
+  ) as unknown as { id: string; number: number; date: string; due_date: string | null; supplier_id: string | null; currency_mode: Purchase["currency_mode"]; rate_per_100: string; amount_paid_usd: string; discount_usd: string; sent_to_inventory: boolean; purpose: Purchase["purpose"]; suppliers: { name: string } | null; purchase_items: { qty: string; unit_cost_usd: string }[]; debts: { paid_usd: string }[] }[]
   return rows.map((r) => {
     const total = afterDiscount(sumItems(r.purchase_items), r.discount_usd)
     const paid = paidOf(r.amount_paid_usd, r.debts)
@@ -35,6 +35,7 @@ export async function listPurchases(): Promise<PurchaseRow[]> {
       amount_paid_usd: paid,
       total_usd: total,
       sent_to_inventory: r.sent_to_inventory,
+      purpose: r.purpose ?? "stock",
     }
   })
 }
@@ -69,6 +70,7 @@ export async function getPurchase(id: string): Promise<Purchase | null> {
     discount_usd: num(data.discount_usd),
     total_usd: total,
     sent_to_inventory: data.sent_to_inventory,
+    purpose: data.purpose ?? "stock",
   }
 }
 

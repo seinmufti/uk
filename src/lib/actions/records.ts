@@ -48,12 +48,25 @@ const INVENTORY_PATHS = ["/inventory", "/reports"]
 
 async function saveInventoryItemAction(id: string | null, input: InventoryInput) {
   try {
-    return await upsert("inventory_items", id, InventorySchema.parse(input), INVENTORY_PATHS)
+    const values = InventorySchema.parse(input)
+    // Stock comes only from purchases
+    if (values.kind === "stock") throw new Error("Stock is added by making a purchase")
+    if (id && must(await db().from("inventory_items").select("source_purchase_id").eq("id", id).single()).source_purchase_id)
+      throw new Error("This comes from a purchase: change the purchase")
+    return await upsert("inventory_items", id, values, INVENTORY_PATHS)
   } catch (e) {
     return fail(message(e))
   }
 }
-const deleteInventoryItemAction = async (id: string) => remove("inventory_items", id, INVENTORY_PATHS)
+async function deleteInventoryItemAction(id: string): Promise<ActionResult> {
+  try {
+    if (must(await db().from("inventory_items").select("source_purchase_id").eq("id", id).single()).source_purchase_id)
+      throw new Error("This comes from a purchase: delete or change the purchase")
+    return await remove("inventory_items", id, INVENTORY_PATHS)
+  } catch (e) {
+    return fail(e)
+  }
+}
 
 // ---- Debts ----
 

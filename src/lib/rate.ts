@@ -1,4 +1,5 @@
 import "server-only"
+import { unstable_rethrow } from "next/navigation"
 import { db, DB_READY } from "./db"
 import { num } from "./money"
 
@@ -37,6 +38,8 @@ export async function getRate(): Promise<{ rate: number; live: boolean } | null>
     memo = { rate, at: Date.now() }
     return { rate, live: true }
   } catch (e) {
+    // Next's own signals (e.g. "this page is dynamic") must go through, or the page is built with an old rate
+    unstable_rethrow(e)
     console.warn("[rate] borsa-alam unreachable, using the saved rate:", e instanceof Error ? e.message : e)
     if (!DB_READY) return null
     const { data } = await db().from("settings").select("last_rate_per_100").eq("id", 1).single()

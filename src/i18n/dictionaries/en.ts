@@ -279,6 +279,7 @@ const en = {
     payment_debt: "On credit (debt to supplier)",
     amountPaid: "Amount paid now (USD)",
     owed: "Owed to supplier",
+    purpose: "Bought for",
     sendToInventory: "Send to inventory",
     sentToInventory: "In inventory",
     sentToast: "Items added to inventory stock",

@@ -73,7 +73,7 @@ export function InvoiceDocument({ invoice, t, locale = "en", kind = "sale", clas
         </thead>
         <tbody>
           {invoice.items.map((item, i) => (
-            <tr key={item.id} className={cn("border-b font-medium", i % 2 === 1 && "bg-muted/60")}>
+            <tr key={item.id} className={cn("border-b font-medium", i % 2 === 1 && "bg-stripe")}>
               <td className="py-2 text-muted-foreground">{i + 1}</td>
               <td className="py-2">{item.description}</td>
               <td className="py-2 text-end tabular-nums">{plain(item.qty, 3)}</td>
