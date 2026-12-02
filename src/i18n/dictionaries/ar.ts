@@ -260,6 +260,7 @@ const ar: DeepPartial<Messages> = {
     refreshRate: "استخدام سعر اليوم",
     empty: "لا توجد فواتير بعد. أنشئ أول فاتورة.",
     pick: "اختر فاتورة لعرض تفاصيلها.",
+    makePayment: "تحويل إلى فاتورة دفع",
     markPaid: "تعليم كمدفوعة",
     markUnpaid: "تعليم كغير مدفوعة",
     status: { paid: "مدفوعة", unpaid: "غير مدفوعة" },

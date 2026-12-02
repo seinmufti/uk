@@ -25,8 +25,11 @@ export type Invoice = {
   total_usd: number
   /** When the rest is due (only while not paid in full) */
   due_date: string | null
+  /** Customer invoices: a payment invoice or a quotation (nothing paid or owed on it) */
+  doc_type?: DocType
 }
-export type InvoiceRow = Pick<Invoice, "id" | "number" | "date" | "status" | "total_usd" | "customer_id" | "currency_mode" | "rate_per_100" | "amount_paid_usd" | "due_date"> & { customer_name: string | null }
+export type DocType = "payment" | "quotation"
+export type InvoiceRow = Pick<Invoice, "id" | "number" | "date" | "status" | "total_usd" | "customer_id" | "currency_mode" | "rate_per_100" | "amount_paid_usd" | "due_date" | "doc_type"> & { customer_name: string | null }
 
 /** Sales invoices (to customers) and purchase invoices (from suppliers) share one form and one layout. */
 export type DocKind = "sale" | "purchase"

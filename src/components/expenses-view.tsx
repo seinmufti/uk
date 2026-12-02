@@ -5,35 +5,23 @@ import { Amount } from "@/components/amount"
 import { useRouter } from "next/navigation"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useI18n } from "@/i18n/provider"
-import { deleteExpense, saveExpense } from "@/lib/actions/records"
-import { formatDate, today } from "@/lib/dates"
-import { EXPENSE_CATEGORIES, type AmountCurrency, type Expense, type ExpenseCategory, type PurchaseRow } from "@/lib/data/types"
+import { deleteExpense } from "@/lib/actions/records"
+import { formatDate } from "@/lib/dates"
+import { EXPENSE_CATEGORIES, type Expense, type PurchaseRow } from "@/lib/data/types"
 import Link from "next/link"
-import { docNumber, num } from "@/lib/money"
+import { docNumber } from "@/lib/money"
 import { DateInput } from "./date-input"
 import { DeleteButton } from "./delete-button"
 import { Field, NativeSelect } from "./form-bits"
-import { MoneyInput } from "./money-input"
-import { useRate } from "./rate-provider"
-import { FormDialog, useEditor } from "./form-dialog"
 import { PageHeader } from "./page-header"
-import { useAction } from "./use-action"
-
-// currency / rate: what the amount was typed in, and the rate then
-const blank = () => ({ date: today(), category: "other" as ExpenseCategory, description: "", amount_usd: "", recurring: false, currency: "usd" as AmountCurrency, rate_per_100: null as number | null })
+import { ExpenseDialog, useExpenseEditor } from "./expense-dialog"
 
 export function ExpensesView({ expenses, purchases = [], from, to, category }: { expenses: Expense[]; purchases?: PurchaseRow[]; from: string; to: string; category: string }) {
   const { t, locale } = useI18n()
   const router = useRouter()
-  const { pending, run } = useAction()
-  const editor = useEditor(blank)
-  const todayRate = useRate()
-  const { form, set } = editor
+  const editor = useExpenseEditor()
   const total = expenses.reduce((s, e) => s + e.amount_usd, 0) + purchases.reduce((s, p) => s + p.total_usd, 0)
   const empty = expenses.length === 0 && purchases.length === 0
 
@@ -166,43 +154,7 @@ export function ExpensesView({ expenses, purchases = [], from, to, category }: {
         </Table>
       </div>
 
-      <FormDialog
-        title={editor.id ? t("expenses.edit") : t("expenses.new")}
-        open={editor.open}
-        onOpenChange={editor.setOpen}
-        pending={pending}
-        onSubmit={() =>
-          run(() => saveExpense(editor.id, { ...form, amount_usd: num(form.amount_usd), rate_per_100: form.rate_per_100 || todayRate }), {
-            success: t("common.saved"),
-            then: () => editor.setOpen(false),
-          })
-        }
-      >
-        <Field label={t("common.description")}>
-          <Input value={form.description} onChange={(e) => set("description", e.target.value)} required autoFocus />
-        </Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label={t("common.category")}>
-            <NativeSelect value={form.category} onChange={(e) => set("category", e.target.value as ExpenseCategory)}>
-              {EXPENSE_CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {t(`expenses.categories.${c}`)}
-                </option>
-              ))}
-            </NativeSelect>
-          </Field>
-          <Field label={t("common.amount")}>
-            <MoneyInput value={form.amount_usd} onChange={(e) => set("amount_usd", e.target.value)} currency={form.currency} onCurrencyChange={(c) => set("currency", c)} rate={form.rate_per_100} onRate={(r) => set("rate_per_100", r)} required />
-          </Field>
-        </div>
-        <Field label={t("common.date")}>
-          <DateInput value={form.date} onChange={(e) => set("date", e.target.value)} required />
-        </Field>
-        <Label className="flex items-center gap-2 font-normal">
-          <Checkbox checked={form.recurring} onCheckedChange={(v) => set("recurring", !!v)} />
-          {t("expenses.recurring")}
-        </Label>
-      </FormDialog>
+      <ExpenseDialog editor={editor} />
     </div>
   )
 }

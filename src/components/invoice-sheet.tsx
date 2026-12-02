@@ -31,6 +31,8 @@ export function InvoiceSheet({ invoice, lang, kind = "sale", variant }: { invoic
   const main = (n: number) => (mode === "usd" ? usd(n) : iqd(toIqd(n)))
   const due = Math.max(0, invoice.total_usd - invoice.amount_paid_usd)
   const discounted = invoice.discount_usd > 0
+  // A quotation is only an offer: no status, paid or balance
+  const quote = variant === "quotation"
 
   return (
     <div
@@ -58,11 +60,11 @@ export function InvoiceSheet({ invoice, lang, kind = "sale", variant }: { invoic
           </Row>
           <Row label={t("common.date")}>{formatDate(invoice.date, lang)}</Row>
           {!paid && invoice.due_date && <Row label={t("invoices.dueDate")}>{formatDate(invoice.due_date, lang)}</Row>}
-          <Row label={t("common.status")}>
+          {!quote && <Row label={t("common.status")}>
             <span className={cn("font-semibold", paid ? "text-emerald-700" : "text-amber-700")}>
               {t(paid ? "invoices.status.paid" : invoice.amount_paid_usd > 0 ? "invoices.partlyPaid" : "invoices.status.unpaid")}
             </span>
-          </Row>
+          </Row>}
         </Box>
       </section>
 
@@ -114,8 +116,8 @@ export function InvoiceSheet({ invoice, lang, kind = "sale", variant }: { invoic
             label={t(mode === "usd" ? (discounted ? "invoices.afterDiscountUsd" : "invoices.totalUsd") : discounted ? "invoices.afterDiscountIqd" : "invoices.totalIqd")}
             value={main(invoice.total_usd)}
           />
-          <Sum label={t("invoices.paidAmount")} value={money(invoice.amount_paid_usd)} />
-          <Sum strong label={t("invoices.balanceDue")} value={money(due)} tone={due > 0 ? "due" : undefined} />
+          {!quote && <Sum label={t("invoices.paidAmount")} value={money(invoice.amount_paid_usd)} />}
+          {!quote && <Sum strong label={t("invoices.balanceDue")} value={money(due)} tone={due > 0 ? "due" : undefined} />}
         </div>
       </section>
 
@@ -148,7 +150,7 @@ function SheetHead() {
             <div className="text-2xl leading-tight font-extrabold text-blue-800">{COMPANY.nameKu}</div>
             <div className="mt-1 text-sm font-semibold text-neutral-700">{COMPANY.taglineKu}</div>
           </div>
-          <Image src={logo} alt="UK Aluminium" height={110} loading="eager" className="h-[110px] w-auto" />
+          <Image src={logo} alt="UK PVC & Aluminum" height={110} loading="eager" className="h-[110px] w-auto" />
           <div className="text-center" dir="ltr">
             <div className="text-2xl leading-tight font-extrabold tracking-tight text-blue-800">{COMPANY.nameEn}</div>
             <div className="mt-1 text-sm font-semibold text-neutral-700">{COMPANY.taglineEn}</div>

@@ -23,7 +23,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <LiveData />
       <header className="relative flex h-12 shrink-0 items-center gap-2 border-b bg-card px-3 md:px-5 print:hidden">
         <Link href="/" className="flex items-center gap-2 rounded-md px-1 py-1 hover:opacity-80">
-          <Image src={logo} alt="UK Aluminium" height={32} priority className="h-8 w-auto" />
+          <Image src={logo} alt="UK PVC & Aluminum" height={36} priority className="h-9 w-auto rounded-md dark:bg-white dark:px-1" />
           <span className="hidden font-semibold md:inline">{t("app.name")}</span>
         </Link>
         {/* The page's title (see PageHeader): in the middle of the bar, after the logo on phones */}

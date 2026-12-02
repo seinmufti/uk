@@ -259,6 +259,7 @@ const en = {
     refreshRate: "Use today's rate",
     empty: "No invoices yet. Create your first one.",
     pick: "Select an invoice to see its details.",
+    makePayment: "Make payment invoice",
     markPaid: "Mark paid",
     markUnpaid: "Mark unpaid",
     status: { paid: "Paid", unpaid: "Unpaid" },

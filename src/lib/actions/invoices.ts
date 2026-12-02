@@ -8,9 +8,10 @@ import { db, must } from "@/lib/db"
 import { nextInvoiceNumber } from "@/lib/data/invoices"
 import { receiptForInvoicePayment, receiptsTotal } from "@/lib/invoice-receipts"
 import { round6 } from "@/lib/money"
+import type { DocType } from "@/lib/data/types"
 import { fail, type ActionResult } from "./result"
 
-export type InvoiceInput = DocInput
+export type InvoiceInput = DocInput & { doc_type?: DocType }
 
 const refresh = () => {
   revalidatePath("/invoices", "layout")
@@ -22,13 +23,19 @@ const refresh = () => {
 
 async function saveInvoiceAction(id: string | null, input: InvoiceInput): Promise<ActionResult<{ id: string; number: number }>> {
   try {
-    const parsed = DocSchema.parse(input)
+    const { doc_type: givenType, ...doc } = input
+    const doc_type = z.enum(["payment", "quotation"]).default("payment").parse(givenType)
+    const quotation = doc_type === "quotation"
+    // A quotation is only an offer: nothing is paid or owed on it
+    const parsed = DocSchema.parse(quotation ? { ...doc, amount_paid_usd: 0, due_date: null } : doc)
     const { items, ...rest } = parsed
     // The discount comes off the lines; payment, status and due date go by what is left
     const m = settle(parsed)
-    const values = { ...rest, discount_usd: m.discount, amount_paid_usd: m.paid, due_date: m.due_date, status: m.fullyPaid ? "paid" : "unpaid" }
+    const values = { ...rest, doc_type, discount_usd: m.discount, amount_paid_usd: m.paid, due_date: m.due_date, status: m.fullyPaid ? "paid" : "unpaid" }
+    if (quotation) Object.assign(values, { amount_paid_usd: 0, due_date: null, status: "unpaid" })
     // What its receipts already paid can't be taken back here (delete a receipt to lower it)
     if (id) {
+      if (quotation && (await receiptsTotal(id)) > 0.005) throw new Error("Payments were received on this invoice, so it can't be a quotation. Delete its receipts first.")
       const byReceipts = await receiptsTotal(id)
       if (m.paid < byReceipts - 0.005) throw new Error(`Receipts already paid ${byReceipts.toFixed(2)} USD on this invoice. Delete a receipt to lower the paid amount.`)
     }
@@ -63,7 +70,8 @@ async function saveInvoiceAction(id: string | null, input: InvoiceInput): Promis
 async function setInvoiceStatusAction(id: string, status: "paid" | "unpaid"): Promise<ActionResult> {
   try {
     const items = must(await db().from("invoice_items").select("total_usd").eq("invoice_id", id))
-    const inv = must(await db().from("invoices").select("discount_usd").eq("id", id).single())
+    const inv = must(await db().from("invoices").select("discount_usd, doc_type").eq("id", id).single())
+    if (inv.doc_type === "quotation") throw new Error("A quotation isn't paid: make it a payment invoice first")
     const total = round6(Math.max(0, items.reduce((s, i) => s + Number(i.total_usd), 0) - Number(inv.discount_usd)))
     // Receipts recorded against the invoice still count as paid after it is marked unpaid
     const receipts = must(await db().from("receipts").select("amount_usd").eq("invoice_id", id))
@@ -91,7 +99,19 @@ async function deleteInvoiceAction(id: string): Promise<ActionResult> {
   }
 }
 
+/** A quotation becomes a payment invoice (same number, lines and customer). */
+async function makePaymentInvoiceAction(id: string): Promise<ActionResult> {
+  try {
+    must(await db().from("invoices").update({ doc_type: "payment" }).eq("id", id))
+    refresh()
+    return { ok: true }
+  } catch (e) {
+    return fail(e)
+  }
+}
+
 // Each action is one change in the history (undo / redo as a unit)
 export const saveInvoice = tracked(saveInvoiceAction)
+export const makePaymentInvoice = tracked(makePaymentInvoiceAction)
 export const setInvoiceStatus = tracked(setInvoiceStatusAction)
 export const deleteInvoice = tracked(deleteInvoiceAction)

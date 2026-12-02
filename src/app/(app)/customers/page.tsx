@@ -8,6 +8,7 @@ export default async function CustomersPage() {
   // Per customer: how many invoices and their total
   const stats: Record<string, { count: number; total: number }> = {}
   for (const inv of invoices) {
+    if (inv.doc_type === "quotation") continue
     const id = inv.customer_id
     if (!id) continue
     stats[id] ??= { count: 0, total: 0 }

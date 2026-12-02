@@ -12,7 +12,7 @@ import { saveInvoice } from "@/lib/actions/invoices"
 import { savePurchase } from "@/lib/actions/purchases"
 import { today } from "@/lib/dates"
 import { randomDemoInvoice } from "@/lib/demo-invoices"
-import { PURCHASE_PURPOSES, type CurrencyMode, type DocKind, type Invoice, type Party, type Purchase, type PurchasePurpose } from "@/lib/data/types"
+import { PURCHASE_PURPOSES, type CurrencyMode, type DocKind, type DocType, type Invoice, type Party, type Purchase, type PurchasePurpose } from "@/lib/data/types"
 import { docNumber, iqd, iqdToUsd, num, round2, round6, usd, usdToIqd } from "@/lib/money"
 import { cn } from "@/lib/utils"
 import { DateInput } from "./date-input"
@@ -22,6 +22,7 @@ import { PartyPicker } from "./party-picker"
 import { CurrencyToggle } from "./currency-toggle"
 import { PartyDialog } from "./party-dialog"
 import { useAction } from "./use-action"
+import { ExpenseDialog, useExpenseEditor } from "./expense-dialog"
 
 type Row = { key: number; description: string; qty: string; cost: string }
 let nextKey = 1
@@ -57,6 +58,10 @@ export function InvoiceForm({
   const [customers, setCustomers] = useState(initialCustomers)
   const [customerId, setCustomerId] = useState(invoice?.customer_id ?? "")
   const [date, setDate] = useState(invoice?.date ?? today())
+  // Customer invoices: a payment invoice or a quotation (chosen here, when making or editing it)
+  const [docType, setDocType] = useState<DocType>(invoice?.doc_type ?? "payment")
+  // A new purchase bought for expenses is just an expense: the small Add expense sheet, filled from the form
+  const expense = useExpenseEditor()
   // Purchases: what it was bought for (Stock unless chosen otherwise)
   const [purpose, setPurpose] = useState<PurchasePurpose>((invoice as Purchase | null | undefined)?.purpose ?? "stock")
   const [rate, setRate] = useState(String(invoice?.rate_per_100 ?? liveRate ?? ""))
@@ -140,7 +145,7 @@ export function InvoiceForm({
       items: rows.map((r) => ({ description: r.description, qty: num(r.qty), unit_price_usd: inIqd ? round6(iqdToUsd(num(r.cost), num(rate))) : num(r.cost) })),
     }
     run(
-      () => (kind === "sale" ? saveInvoice(invoice?.id ?? null, values) : savePurchase(invoice?.id ?? null, { ...values, purpose })),
+      () => (kind === "sale" ? saveInvoice(invoice?.id ?? null, { ...values, doc_type: docType }) : savePurchase(invoice?.id ?? null, { ...values, purpose })),
       {
         success: invoice ? t("common.saved") : undefined,
         then: (saved) => {
@@ -158,19 +163,37 @@ export function InvoiceForm({
         <span className="rounded-md bg-muted px-2 py-1 font-mono text-sm tabular-nums">#{docNumber(invoice?.number ?? number)}</span>
       </div>
 
-      <div className="relative flex justify-center">
+      {/* One row: the currency on the left, the type (payment / quotation, or what it's bought for) on the right */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rtl:flex-row-reverse">
         <CurrencyToggle value={mode} onChange={changeMode} />
-        {IS_DEMO && kind === "sale" && (
-          // Demo only: fills the form with a random sample invoice
-          <Button type="button" variant="outline" size="icon" onClick={fillDemo} title={t("invoices.sampleData")} aria-label={t("invoices.sampleData")} className="absolute end-0 top-1/2 -translate-y-1/2">
-            <FlaskConical />
-          </Button>
+        {kind === "sale" && (
+          // Payment invoice or quotation: only changed here, on the form
+          <div className="flex items-center gap-2">
+            {IS_DEMO && (
+              // Demo only: fills the form with a random sample invoice
+              <Button type="button" variant="outline" size="icon" onClick={fillDemo} title={t("invoices.sampleData")} aria-label={t("invoices.sampleData")}>
+                <FlaskConical />
+              </Button>
+            )}
+            <div role="radiogroup" aria-label={t("sheet.quotation")} className="inline-flex rounded-lg border bg-card p-[3px] text-sm shadow-xs">
+              {(["payment", "quotation"] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  role="radio"
+                  aria-checked={docType === v}
+                  onClick={() => setDocType(v)}
+                  className={cn("rounded-md px-3 py-1 font-medium whitespace-nowrap transition-colors", docType === v ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
+                >
+                  {t(v === "payment" ? "sheet.payment" : "sheet.quotation")}
+                </button>
+              ))}
+            </div>
+          </div>
         )}
-      </div>
-
       {kind === "purchase" && (
         // What it's bought for: Stock (its lines go to Stock), Assets, or Expenses
-        <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="text-muted-foreground">{t("purchases.purpose")}</span>
           <div role="radiogroup" aria-label={t("purchases.purpose")} className="inline-flex rounded-lg border bg-card p-[3px] shadow-xs">
             {PURCHASE_PURPOSES.map((p) => (
@@ -179,7 +202,17 @@ export function InvoiceForm({
                 type="button"
                 role="radio"
                 aria-checked={purpose === p}
-                onClick={() => setPurpose(p)}
+                onClick={() =>
+                  p === "expense" && !invoice
+                    ? expense.openNew({
+                        date,
+                        description: rows.map((r) => r.description.trim()).filter(Boolean).join(", "),
+                        amount_usd: totalUsd > 0 ? String(totalUsd) : "",
+                        currency: inIqd ? "iqd" : "usd",
+                        rate_per_100: num(rate) || null,
+                      })
+                    : setPurpose(p)
+                }
                 className={cn("rounded-md px-3 py-1 font-medium whitespace-nowrap transition-colors", purpose === p ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
               >
                 {p === "expense" ? t("expenses.title") : t(`inventory.kind.${p}`)}
@@ -188,6 +221,7 @@ export function InvoiceForm({
           </div>
         </div>
       )}
+      </div>
 
       <div className={cn("grid gap-4 sm:grid-cols-2", AREA.party)}>
         <Field label={t(W.party)}>
@@ -293,6 +327,8 @@ export function InvoiceForm({
         </div>
       </div>
 
+      {/* A quotation is only an offer: no payment */}
+      {docType !== "quotation" && (
       <div className={cn("grid gap-3", AREA.payment)}>
         <div className="text-sm font-medium">{t("invoices.payment")}</div>
         <div className="flex flex-wrap items-center gap-2">
@@ -346,6 +382,7 @@ export function InvoiceForm({
           </div>
         )}
       </div>
+      )}
 
       <Field label={t("common.notes")}>
         <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
@@ -369,6 +406,7 @@ export function InvoiceForm({
           setCustomerId(c.id)
         }}
       />
+      <ExpenseDialog editor={expense} onSaved={() => router.push("/expenses")} />
     </form>
   )
 }

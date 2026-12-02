@@ -28,7 +28,8 @@ function buckets(period: Period, from: string, to: string) {
 /** Everything the reports page shows for one period, plus the balance sheet as of the period's end. */
 export async function getReport(period: Period, from: string, to: string) {
   const [invoices, expenses, purchases, inventory, debts, settings, receipts] = await Promise.all([
-    db().from("invoices").select("date, status, amount_paid_usd, discount_usd, invoice_items(total_usd)").lte("date", to),
+    // Quotations aren't sales
+    db().from("invoices").select("date, status, amount_paid_usd, discount_usd, invoice_items(total_usd)").eq("doc_type", "payment").lte("date", to),
     db().from("expenses").select("date, category, amount_usd").lte("date", to),
     db().from("purchases").select("date, amount_paid_usd, discount_usd, purchase_items(qty, unit_cost_usd)").lte("date", to),
     db().from("inventory_items").select("kind, value_usd, date").lte("date", to),

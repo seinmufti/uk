@@ -22,7 +22,9 @@ export async function DocsLayout({ kind, children }: { kind: DocKind; children: 
   const base = sale ? "/invoices" : "/purchases"
   const now = today()
   const badge = (r: InvoiceRow) =>
-    r.status === "paid"
+    r.doc_type === "quotation"
+      ? ({ label: t("sheet.quotation"), tone: "muted" } as const)
+      : r.status === "paid"
       ? ({ label: t("invoices.status.paid"), tone: "good" } as const)
       : r.due_date && r.due_date < now
         ? ({ label: t("invoices.overdue"), tone: "bad" } as const)
