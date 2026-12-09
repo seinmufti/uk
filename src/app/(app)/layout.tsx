@@ -1,6 +1,6 @@
 import { UserRound } from "lucide-react"
 import Image from "next/image"
-import logo from "@/assets/logo.webp"
+import logo from "@/assets/logo.png"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { Suspense } from "react"

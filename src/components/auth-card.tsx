@@ -1,5 +1,5 @@
 import Image from "next/image"
-import logo from "@/assets/logo.webp"
+import logo from "@/assets/logo.png"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { getT } from "@/i18n/server"
 

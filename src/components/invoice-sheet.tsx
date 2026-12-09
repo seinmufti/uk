@@ -1,5 +1,5 @@
 import Image from "next/image"
-import logo from "@/assets/logo.webp"
+import logo from "@/assets/logo.png"
 import { dirFor, type Locale } from "@/i18n/locales"
 import { translator } from "@/i18n/translate"
 import { COMPANY } from "@/lib/company"
@@ -150,7 +150,8 @@ function SheetHead() {
             <div className="text-2xl leading-tight font-extrabold text-blue-800">{COMPANY.nameKu}</div>
             <div className="mt-1 text-sm font-semibold text-neutral-700">{COMPANY.taglineKu}</div>
           </div>
-          <Image src={logo} alt="UK Aluminium" height={110} loading="eager" className="h-[110px] w-auto" />
+          {/* The file itself (not a resized copy), so print and the WhatsApp picture show the same transparent logo */}
+          <Image src={logo} alt="UK Aluminium" height={110} loading="eager" unoptimized className="h-[110px] w-auto" />
           <div className="text-center" dir="ltr">
             <div className="text-2xl leading-tight font-extrabold tracking-tight text-blue-800">{COMPANY.nameEn}</div>
             <div className="mt-1 text-sm font-semibold text-neutral-700">{COMPANY.taglineEn}</div>
