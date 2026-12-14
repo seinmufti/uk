@@ -74,6 +74,9 @@ const en = {
   },
   printPage: {
     title: "Print / PDF",
+    color: "Colour",
+    colorDefault: "Default",
+    colorPick: "Pick any colour",
     language: "Invoice language",
     print: "Print or save as PDF",
     back: "Back",

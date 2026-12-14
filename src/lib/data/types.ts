@@ -27,6 +27,8 @@ export type Invoice = {
   due_date: string | null
   /** Customer invoices: a payment invoice or a quotation (nothing paid or owed on it) */
   doc_type?: DocType
+  /** The colour it prints in (null: the default blue) */
+  accent_color?: string | null
 }
 export type DocType = "payment" | "quotation"
 export type InvoiceRow = Pick<Invoice, "id" | "number" | "date" | "status" | "total_usd" | "customer_id" | "currency_mode" | "rate_per_100" | "amount_paid_usd" | "due_date" | "doc_type"> & { customer_name: string | null }

@@ -25,8 +25,10 @@ function WhatsAppIcon() {
  *    (pick WhatsApp and the customer). Without a Share window, pages are copied one by one.
  * `name` also identifies the sheet: when it changes (e.g. Payment ↔ Quotation) the pictures are made again.
  */
-export function WhatsAppButton({ sheet, phone, name }: { sheet: React.ReactNode; phone: string | null; name: string }) {
+export function WhatsAppButton({ sheet, phone, name: fileName, style }: { sheet: React.ReactNode; phone: string | null; name: string; /** CSS variables for the sheet (its colour) */ style?: React.CSSProperties }) {
   const { t } = useI18n()
+  // What identifies the pictures: the sheet and its colour (a new colour makes them again)
+  const name = `${fileName}|${JSON.stringify(style ?? {})}`
   // The sheet whose pictures are being made (null once they're ready)
   const [making, setMaking] = useState<string | null>(name)
   const [waiting, setWaiting] = useState(false)
@@ -69,7 +71,7 @@ export function WhatsAppButton({ sheet, phone, name }: { sheet: React.ReactNode;
     if (tab) tab.opener = null
     return !!tab
   }
-  const files = (pages: Blob[]) => pages.map((b, i) => new File([b], pages.length > 1 ? `${name}-${i + 1}.png` : `${name}.png`, { type: "image/png" }))
+  const files = (pages: Blob[]) => pages.map((b, i) => new File([b], pages.length > 1 ? `${fileName}-${i + 1}.png` : `${fileName}.png`, { type: "image/png" }))
 
   // One picture at a time on the clipboard; each next page on a click (the browser wants one per copy)
   const copyPage = (pages: Blob[], i: number): Promise<void> =>
@@ -124,7 +126,7 @@ export function WhatsAppButton({ sheet, phone, name }: { sheet: React.ReactNode;
         mounted &&
         createPortal(
           <div ref={holder} aria-hidden="true" className="pointer-events-none fixed top-0 -left-[10000px] w-[794px] print:hidden">
-            {sheet}
+            <div style={style}>{sheet}</div>
           </div>,
           document.body,
         )}

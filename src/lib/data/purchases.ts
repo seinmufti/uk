@@ -71,6 +71,7 @@ export async function getPurchase(id: string): Promise<Purchase | null> {
     total_usd: total,
     sent_to_inventory: data.sent_to_inventory,
     purpose: data.purpose ?? "stock",
+    accent_color: data.accent_color ?? null,
   }
 }
 

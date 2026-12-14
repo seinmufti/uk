@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils"
  * and the toggle picks which one shows (the app's language first). While the modal is open, a copy of the
  * shown sheet sits at the end of <body>, and printing shows only that copy (see .print-root in globals.css).
  */
-export function PrintDialog({ sheets }: { sheets: Record<Locale, React.ReactNode> }) {
+export function PrintDialog({ sheets, style, tools }: { sheets: Record<Locale, React.ReactNode>; /** CSS variables for the sheet (its colour) */ style?: React.CSSProperties; /** More controls in the top bar (the colour) */ tools?: React.ReactNode }) {
   const { t, locale } = useI18n()
   const [open, setOpen] = useState(false)
   const [lang, setLang] = useState<Locale>(locale)
@@ -46,12 +46,15 @@ export function PrintDialog({ sheets }: { sheets: Record<Locale, React.ReactNode
                 </button>
               ))}
             </div>
+            {tools}
             <Button onClick={() => window.print()} className="ms-auto">
               <Printer /> {t("printPage.print")}
             </Button>
           </div>
           {/* The whole A4 page, shrunk to fit the modal: no scrolling */}
-          <FitPage>{sheets[lang]}</FitPage>
+          <FitPage>
+            <div style={style}>{sheets[lang]}</div>
+          </FitPage>
         </DialogContent>
       </Dialog>
       {open &&
@@ -66,7 +69,9 @@ export function PrintDialog({ sheets }: { sheets: Record<Locale, React.ReactNode
               </thead>
               <tbody>
                 <tr>
-                  <td className="p-0">{sheets[lang]}</td>
+                  <td className="p-0" style={style}>
+                    {sheets[lang]}
+                  </td>
                 </tr>
               </tbody>
               <tfoot>

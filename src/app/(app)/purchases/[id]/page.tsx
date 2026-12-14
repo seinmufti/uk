@@ -3,8 +3,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { DocPayments } from "@/components/doc-payments"
 import { InvoiceDocument, InvoicePaper } from "@/components/invoice-document"
-import { PrintDialog } from "@/components/print-dialog"
-import { WhatsAppButton } from "@/components/whatsapp-button"
+import { InvoiceExport } from "@/components/invoice-export"
 import { docNumber } from "@/lib/money"
 import { PurchaseActions } from "@/components/purchase-actions"
 import { Badge } from "@/components/ui/badge"
@@ -35,14 +34,18 @@ export default async function PurchasePage({ params }: PageProps<"/purchases/[id
             <Pencil /> {t("common.edit")}
           </Link>
           <PurchaseActions id={id} />
-          <PrintDialog
+          <InvoiceExport
             sheets={{
               en: <InvoicePaper invoice={p} lang="en" kind="purchase" />,
               ar: <InvoicePaper invoice={p} lang="ar" kind="purchase" />,
               ckb: <InvoicePaper invoice={p} lang="ckb" kind="purchase" />,
             }}
+            phone={p.customer?.phone ?? null}
+            name={`purchase-${docNumber(p.number)}`}
+            docId={id}
+            kind="purchase"
+            color={p.accent_color}
           />
-          <WhatsAppButton sheet={<InvoicePaper invoice={p} lang={locale} kind="purchase" />} phone={p.customer?.phone ?? null} name={`purchase-${docNumber(p.number)}`} />
         </div>
       </div>
 

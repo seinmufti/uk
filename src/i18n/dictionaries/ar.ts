@@ -75,6 +75,9 @@ const ar: DeepPartial<Messages> = {
   },
   printPage: {
     title: "طباعة / PDF",
+    color: "اللون",
+    colorDefault: "الافتراضي",
+    colorPick: "اختر أي لون",
     language: "لغة الفاتورة",
     print: "طباعة أو حفظ كـ PDF",
     back: "رجوع",

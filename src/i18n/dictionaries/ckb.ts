@@ -75,6 +75,9 @@ const ckb: DeepPartial<Messages> = {
   },
   printPage: {
     title: "چاپ / PDF",
+    color: "ڕەنگ",
+    colorDefault: "بنەڕەت",
+    colorPick: "هەر ڕەنگێک هەڵبژێرە",
     language: "زمانی پسوولە",
     print: "چاپکردن یان پاشەکەوتکردن وەک PDF",
     back: "گەڕانەوە",

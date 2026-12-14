@@ -33,6 +33,8 @@ export default async function InvoicePage({ params }: PageProps<"/invoices/[id]"
           <InvoiceActions id={id} status={invoice.status} docType={variant} />
           <InvoiceExport
             variant={variant}
+            docId={id}
+            color={invoice.accent_color}
             sheets={Object.fromEntries(LOCALES.map((l) => [l, <InvoicePaper key={l} invoice={invoice} lang={l} variant={variant} />])) as Record<Locale, React.ReactNode>}
             phone={invoice.customer?.phone ?? null}
             name={`invoice-${docNumber(invoice.number)}`}

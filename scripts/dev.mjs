@@ -14,7 +14,9 @@ const free = (port) =>
     s.once("error", () => ok(false))
     s.listen(port, () => s.close(() => ok(true)))
   })
-let DEMO_PORT = 3001
+// The live app on PORT when one is given (another app may hold 3000), the demo on the next free port after it
+const LIVE_PORT = Number(process.env.PORT) || 3000
+let DEMO_PORT = LIVE_PORT + 1
 while (!(await free(DEMO_PORT))) DEMO_PORT++
 process.env.UK_DEMO_PORT = String(DEMO_PORT)
 
@@ -26,7 +28,7 @@ const run = (name, port, env) =>
   })
 
 const children = [
-  run("live", 3000, { NEXT_PUBLIC_UK_FEATURES: LIVE_FEATURES, UK_DIST_DIR: ".next" }),
+  run("live", LIVE_PORT, { NEXT_PUBLIC_UK_FEATURES: LIVE_FEATURES, UK_DIST_DIR: ".next" }),
   run("demo", DEMO_PORT, { UK_BASE_PATH: "/demo", NEXT_PUBLIC_UK_FEATURES: "all", UK_DIST_DIR: ".next-demo", UK_DB_SCHEMA: "demo" }),
 ]
 

@@ -56,6 +56,7 @@ export async function getInvoice(id: string): Promise<Invoice | null> {
     discount_usd: num(data.discount_usd),
     total_usd: afterDiscount(sumItems(items), data.discount_usd),
     doc_type: data.doc_type ?? "payment",
+    accent_color: data.accent_color ?? null,
   }
 }
 
