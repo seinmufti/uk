@@ -42,8 +42,6 @@ export default async function PurchasePage({ params }: PageProps<"/purchases/[id
             }}
             phone={p.customer?.phone ?? null}
             name={`purchase-${docNumber(p.number)}`}
-            docId={id}
-            kind="purchase"
             color={p.accent_color}
           />
         </div>

@@ -5,12 +5,13 @@ import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { DocSchema, settle, type DocInput } from "@/lib/doc-schema"
 import { PURCHASE_PURPOSES, type PurchasePurpose } from "@/lib/data/types"
+import { isSheetColor } from "@/lib/sheet-color"
 import { db, must } from "@/lib/db"
 import { getPurchase, nextPurchaseNumber } from "@/lib/data/purchases"
 import { num, round2, round6 } from "@/lib/money"
 import { fail, type ActionResult } from "./result"
 
-export type PurchaseInput = DocInput & { purpose?: PurchasePurpose }
+export type PurchaseInput = DocInput & { purpose?: PurchasePurpose; accent_color?: string | null }
 
 const refresh = () => {
   revalidatePath("/purchases", "layout")
@@ -80,7 +81,9 @@ async function syncStock(purchaseId: string) {
 
 async function savePurchaseAction(id: string | null, input: PurchaseInput): Promise<ActionResult<{ id: string; number: number }>> {
   try {
-    const { purpose: givenPurpose, ...doc } = input
+    const { purpose: givenPurpose, accent_color: givenColor, ...doc } = input
+    // The colour it prints in (null: the default)
+    const accent_color = isSheetColor(givenColor) ? givenColor : null
     const purpose = z.enum(PURCHASE_PURPOSES).default("stock").parse(givenPurpose)
     const parsed = DocSchema.parse(doc)
     const { items: lines, customer_id, ...rest } = parsed
@@ -89,7 +92,7 @@ async function savePurchaseAction(id: string | null, input: PurchaseInput): Prom
     const debtPaid = id ? num(must(await db().from("debts").select("paid_usd").eq("purchase_id", id).maybeSingle())?.paid_usd) : 0
     const upfront = round6(Math.max(0, m.paid - debtPaid))
     // Stored as the purchase's own columns: supplier, unit cost; "debt" while something is still owed
-    const row_values = { ...rest, purpose, supplier_id: customer_id, discount_usd: m.discount, amount_paid_usd: upfront, due_date: m.due_date, payment_status: m.fullyPaid ? "paid" : "debt" }
+    const row_values = { ...rest, purpose, accent_color, supplier_id: customer_id, discount_usd: m.discount, amount_paid_usd: upfront, due_date: m.due_date, payment_status: m.fullyPaid ? "paid" : "debt" }
     const items = lines.map((i) => ({ description: i.description, qty: i.qty, unit_cost_usd: i.unit_price_usd }))
     let row: { id: string; number: number }
     if (id) {

@@ -6,7 +6,6 @@ import { useRef, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
 import { useI18n } from "@/i18n/provider"
 import { saveInvoice } from "@/lib/actions/invoices"
 import { savePurchase } from "@/lib/actions/purchases"
@@ -22,6 +21,7 @@ import { PartyPicker } from "./party-picker"
 import { CurrencyToggle } from "./currency-toggle"
 import { PartyDialog } from "./party-dialog"
 import { useAction } from "./use-action"
+import { SheetColorPicker } from "./sheet-color-picker"
 import { ExpenseDialog, useExpenseEditor } from "./expense-dialog"
 
 type Row = { key: number; description: string; qty: string; cost: string }
@@ -63,6 +63,8 @@ export function InvoiceForm({
   // A new purchase bought for expenses is just an expense: the small Add expense sheet, filled from the form
   const expense = useExpenseEditor()
   // Purchases: what it was bought for (Stock unless chosen otherwise)
+  // The colour it prints in (null: the default blue)
+  const [color, setColor] = useState<string | null>(invoice?.accent_color ?? null)
   const [purpose, setPurpose] = useState<PurchasePurpose>((invoice as Purchase | null | undefined)?.purpose ?? "stock")
   const [rate, setRate] = useState(String(invoice?.rate_per_100 ?? liveRate ?? ""))
   const [mode, setMode] = useState<CurrencyMode>(invoice?.currency_mode ?? "usd_iqd")
@@ -145,7 +147,7 @@ export function InvoiceForm({
       items: rows.map((r) => ({ description: r.description, qty: num(r.qty), unit_price_usd: inIqd ? round6(iqdToUsd(num(r.cost), num(rate))) : num(r.cost) })),
     }
     run(
-      () => (kind === "sale" ? saveInvoice(invoice?.id ?? null, { ...values, doc_type: docType }) : savePurchase(invoice?.id ?? null, { ...values, purpose })),
+      () => (kind === "sale" ? saveInvoice(invoice?.id ?? null, { ...values, doc_type: docType, accent_color: color }) : savePurchase(invoice?.id ?? null, { ...values, purpose, accent_color: color })),
       {
         success: invoice ? t("common.saved") : undefined,
         then: (saved) => {
@@ -222,6 +224,9 @@ export function InvoiceForm({
         </div>
       )}
       </div>
+
+      {/* The colour it prints in (Print, PDF and WhatsApp) */}
+      <SheetColorPicker value={color} onChange={setColor} />
 
       <div className={cn("grid gap-4 sm:grid-cols-2", AREA.party)}>
         <Field label={t(W.party)}>
@@ -383,10 +388,6 @@ export function InvoiceForm({
         )}
       </div>
       )}
-
-      <Field label={t("common.notes")}>
-        <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
-      </Field>
 
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={() => router.back()}>

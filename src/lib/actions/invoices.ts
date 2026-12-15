@@ -9,9 +9,10 @@ import { nextInvoiceNumber } from "@/lib/data/invoices"
 import { receiptForInvoicePayment, receiptsTotal } from "@/lib/invoice-receipts"
 import { round6 } from "@/lib/money"
 import type { DocType } from "@/lib/data/types"
+import { isSheetColor } from "@/lib/sheet-color"
 import { fail, type ActionResult } from "./result"
 
-export type InvoiceInput = DocInput & { doc_type?: DocType }
+export type InvoiceInput = DocInput & { doc_type?: DocType; accent_color?: string | null }
 
 const refresh = () => {
   revalidatePath("/invoices", "layout")
@@ -23,7 +24,9 @@ const refresh = () => {
 
 async function saveInvoiceAction(id: string | null, input: InvoiceInput): Promise<ActionResult<{ id: string; number: number }>> {
   try {
-    const { doc_type: givenType, ...doc } = input
+    const { doc_type: givenType, accent_color: givenColor, ...doc } = input
+    // The colour it prints in (null: the default)
+    const accent_color = isSheetColor(givenColor) ? givenColor : null
     const doc_type = z.enum(["payment", "quotation"]).default("payment").parse(givenType)
     const quotation = doc_type === "quotation"
     // A quotation is only an offer: nothing is paid or owed on it
@@ -31,7 +34,7 @@ async function saveInvoiceAction(id: string | null, input: InvoiceInput): Promis
     const { items, ...rest } = parsed
     // The discount comes off the lines; payment, status and due date go by what is left
     const m = settle(parsed)
-    const values = { ...rest, doc_type, discount_usd: m.discount, amount_paid_usd: m.paid, due_date: m.due_date, status: m.fullyPaid ? "paid" : "unpaid" }
+    const values = { ...rest, doc_type, accent_color, discount_usd: m.discount, amount_paid_usd: m.paid, due_date: m.due_date, status: m.fullyPaid ? "paid" : "unpaid" }
     if (quotation) Object.assign(values, { amount_paid_usd: 0, due_date: null, status: "unpaid" })
     // What its receipts already paid can't be taken back here (delete a receipt to lower it)
     if (id) {
