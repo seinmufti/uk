@@ -81,9 +81,8 @@ export async function getReport(period: Period, from: string, to: string) {
   const cashIn = sum(periodMoves.filter((e) => e.usd > 0), (e) => e.usd)
   const cashOut = sum(periodMoves.filter((e) => e.usd < 0), (e) => -e.usd)
   // The two sides: money in and money out in the period, grouped by what it was
-  // Each movement's line: expenses by category (salaries on their own), purchases by what they were for
-  // Each movement's line and, under it, its sub-line: expenses by category, purchases by what they were for,
-  // customers and suppliers by name. Capital and debts have no sub-lines.
+  // Each movement's line and, under it, its sub-line: expenses by category, purchases by what they were for.
+  // Customers, suppliers, capital and debts have no sub-lines: they open straight to their entries.
   const placeOf = (e: (typeof periodMoves)[number]): [string, string | null] => {
     switch (e.kind) {
       case "expense":
@@ -92,9 +91,9 @@ export async function getReport(period: Period, from: string, to: string) {
         return ["purchases", `pur_${e.detail ?? "stock"}`]
       case "receipt_in":
       case "invoice":
-        return ["customers", e.detail ?? "—"]
+        return ["customers", null]
       case "receipt_out":
-        return ["suppliers", e.detail ?? "—"]
+        return ["suppliers", null]
       case "capital":
         return ["capital", null]
       case "debt_in":
