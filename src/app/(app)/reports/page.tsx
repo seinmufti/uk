@@ -24,62 +24,104 @@ function Row({ label, value }: { label: string; value: number }) {
   )
 }
 
-type SideRow = { key: string; amount: number; count: number; items: { date: string; label: string; amount: number; href: string | null }[] }
+type Entry = { date: string; label: string; amount: number; href: string | null }
+type SubRow = { key: string; amount: number; count: number; items: Entry[] }
+type SideRow = SubRow & { subs: SubRow[] }
 
-/** One side (money in or money out): what it was, how much, and the total. A line opens to show its entries. */
+const money = (n: number) => (
+  <bdi dir="ltr" className="tabular-nums">
+    {usd(n)}
+  </bdi>
+)
+
+/** The entries of a line, newest first; each opens where it was recorded */
+function Entries({ items, locale }: { items: Entry[]; locale: Locale }) {
+  return (
+    <div className="mb-2 grid gap-0.5">
+      {[...items].reverse().map((e, i) => {
+        const line = (
+          <>
+            <span className="w-24 shrink-0 text-muted-foreground tabular-nums">{formatDate(e.date, locale)}</span>
+            <span className="min-w-0 flex-1 truncate">{e.label}</span>
+            {money(e.amount)}
+          </>
+        )
+        return e.href ? (
+          <Link key={i} href={e.href} className="flex items-center gap-3 rounded px-1.5 py-1 text-xs hover:bg-muted">
+            {line}
+          </Link>
+        ) : (
+          <div key={i} className="flex items-center gap-3 px-1.5 py-1 text-xs">
+            {line}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+/** A line that opens: its name, how many, and its total */
+function Line({ name, count, amount, strong, children }: { name: string; count: number; amount: number; strong?: boolean; children: React.ReactNode }) {
+  return (
+    // Each level has its own group, so an arrow turns only with its own line
+    <details className={strong ? "group/top" : "group/sub"}>
+      <summary className={cn("flex cursor-pointer list-none items-center justify-between gap-4 py-2 text-sm [&::-webkit-details-marker]:hidden", strong && "font-medium")}>
+        <span className="flex min-w-0 items-center gap-1.5">
+          <ChevronRight className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform rtl:rotate-180", strong ? "group-open/top:rotate-90 rtl:group-open/top:rotate-90" : "group-open/sub:rotate-90 rtl:group-open/sub:rotate-90")} />
+          <span className="truncate">{name}</span> <span className="text-xs font-normal text-muted-foreground">({count})</span>
+        </span>
+        {money(amount)}
+      </summary>
+      <div className="ps-5">{children}</div>
+    </details>
+  )
+}
+
+/** One side (in or out): each line with its total, opening to its kinds (when it has them), then to the entries */
 function Side({ title, rows, total, tone, t, locale, categoryNames }: { title: string; rows: SideRow[]; total: number; tone: "good" | "bad"; t: Awaited<ReturnType<typeof getT>>; locale: Locale; categoryNames: Record<string, string | null> }) {
-  // A line's name: an expense category, a purchase's purpose, or the kind of money
-  const groupLabel = (key: string) =>
+  // A sub-line's name: an expense category, what a purchase was for, or a customer / supplier
+  const subName = (key: string) =>
     key.startsWith("exp_")
       ? categoryNames[key.slice(4)] || t.dynamic(`expenses.categories.${key.slice(4)}`, key.slice(4))
       : key.startsWith("pur_")
-        ? t("reports.purchasesFor", { what: key === "pur_expense" ? t("expenses.title") : t.dynamic(`inventory.kind.${key.slice(4)}`, key.slice(4)) })
-        : t.dynamic(`reports.group.${key}`, key)
+        ? key === "pur_expense"
+          ? t("expenses.title")
+          : t.dynamic(`inventory.kind.${key.slice(4)}`, key.slice(4))
+        : key
+  const color = tone === "good" ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400"
   return (
     <section className="rounded-lg border p-4">
-      <h2 className={cn("mb-2 font-medium", tone === "good" ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400")}>{title}</h2>
+      <h2 className={cn("mb-2 font-medium", color)}>{title}</h2>
       {rows.length === 0 && <p className="py-2 text-sm text-muted-foreground">{t("common.noData")}</p>}
-      {rows.map((r) => (
-        <details key={r.key} className="group border-b last:border-0">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-2 text-sm hover:text-foreground [&::-webkit-details-marker]:hidden">
-            <span className="flex items-center gap-1.5">
-              <ChevronRight className="size-3.5 text-muted-foreground transition-transform group-open:rotate-90 rtl:rotate-180 rtl:group-open:rotate-90" />
-              {groupLabel(r.key)} <span className="text-xs text-muted-foreground">({r.count})</span>
-            </span>
-            <bdi dir="ltr" className="tabular-nums">
-              {usd(r.amount)}
-            </bdi>
-          </summary>
-          {/* Its entries, newest first; each opens where it was recorded */}
-          <div className="mb-2 grid gap-0.5 ps-5">
-            {[...r.items].reverse().map((e, i) => {
-              const line = (
-                <>
-                  <span className="w-24 shrink-0 text-muted-foreground tabular-nums">{formatDate(e.date, locale)}</span>
-                  <span className="min-w-0 flex-1 truncate">{e.label}</span>
-                  <bdi dir="ltr" className="tabular-nums">
-                    {usd(e.amount)}
-                  </bdi>
-                </>
-              )
-              return e.href ? (
-                <Link key={i} href={e.href} className="flex items-center gap-3 rounded px-1.5 py-1 text-xs hover:bg-muted">
-                  {line}
-                </Link>
-              ) : (
-                <div key={i} className="flex items-center gap-3 px-1.5 py-1 text-xs">
-                  {line}
-                </div>
-              )
-            })}
-          </div>
-        </details>
-      ))}
-      <div className={cn("mt-1 flex justify-between gap-4 border-t pt-2 font-semibold", tone === "good" ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400")}>
+      <div className="divide-y">
+        {rows.map((r) => (
+          r.subs.length > 0 ? (
+            // Its kinds always show; each opens to its entries
+            <div key={r.key} className="py-1">
+              <div className="flex items-center justify-between gap-4 py-1.5 text-sm font-medium">
+                <span>
+                  {t.dynamic(`reports.group.${r.key}`, r.key)} <span className="text-xs font-normal text-muted-foreground">({r.count})</span>
+                </span>
+                {money(r.amount)}
+              </div>
+              <div className="divide-y divide-dashed ps-4">
+                {r.subs.map((s) => (
+                  <Line key={s.key} name={subName(s.key)} count={s.count} amount={s.amount}>
+                    <Entries items={s.items} locale={locale} />
+                  </Line>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <Line key={r.key} name={t.dynamic(`reports.group.${r.key}`, r.key)} count={r.count} amount={r.amount} strong>
+              <Entries items={r.items} locale={locale} />
+            </Line>
+          )
+        ))}
+      </div>
+      <div className={cn("mt-1 flex justify-between gap-4 border-t pt-2 font-semibold", color)}>
         <span>{t("common.total")}</span>
-        <bdi dir="ltr" className="tabular-nums">
-          {usd(total)}
-        </bdi>
+        {money(total)}
       </div>
     </section>
   )

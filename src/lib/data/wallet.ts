@@ -18,7 +18,7 @@ export type WalletEntry = {
   amount: number
   /** The same in USD at its own rate (for reports, which add everything up in USD) */
   usd: number
-  /** What it was, more closely: an expense's category, or what a purchase was bought for */
+  /** What it was, more closely: an expense's category, what a purchase was bought for, or who paid / was paid */
   detail?: string
   href: string | null
   /** Each currency's balance after this movement */
@@ -64,7 +64,7 @@ export async function getWallet(): Promise<{ entries: WalletEntry[]; balance: Wa
   for (const c of must(capital)) add({ date: c.date, kind: "capital", label: c.name, href: "/inventory?tab=capital" }, num(c.value_usd), c.currency, c.rate_per_100)
   for (const r of rec)
     add(
-      { date: r.date, kind: r.kind === "in" ? "receipt_in" : "receipt_out", label: `${receiptNumber(r.kind, r.number)} · ${r.party}`, href: `/receipts/${r.id}` },
+      { date: r.date, kind: r.kind === "in" ? "receipt_in" : "receipt_out", label: `${receiptNumber(r.kind, r.number)} · ${r.party}`, href: `/receipts/${r.id}`, detail: r.party },
       (r.kind === "in" ? 1 : -1) * num(r.amount_usd),
       r.currency,
       r.rate_per_100,
@@ -72,7 +72,7 @@ export async function getWallet(): Promise<{ entries: WalletEntry[]; balance: Wa
   for (const i of must(invoices) as unknown as { id: string; number: number; date: string; amount_paid_usd: string; currency_mode: string; rate_per_100: string | null; customers: { name: string } | null }[]) {
     const direct = num(i.amount_paid_usd) - byReceipts("invoice_id", i.id)
     // An IQD-only invoice is paid in IQD; the others in USD
-    if (direct > 0.005) add({ date: i.date, kind: "invoice", label: `#${docNumber(i.number)}${i.customers ? ` · ${i.customers.name}` : ""}`, href: `/invoices/${i.id}` }, direct, i.currency_mode === "iqd" ? "iqd" : "usd", i.rate_per_100)
+    if (direct > 0.005) add({ date: i.date, kind: "invoice", label: `#${docNumber(i.number)}${i.customers ? ` · ${i.customers.name}` : ""}`, href: `/invoices/${i.id}`, detail: i.customers?.name ?? "—" }, direct, i.currency_mode === "iqd" ? "iqd" : "usd", i.rate_per_100)
   }
   for (const p of must(purchases) as unknown as { id: string; number: number; date: string; amount_paid_usd: string; currency_mode: string; rate_per_100: string | null; purpose: string | null; suppliers: { name: string } | null }[]) {
     const paid = num(p.amount_paid_usd)

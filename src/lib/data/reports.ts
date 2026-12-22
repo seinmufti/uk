@@ -82,18 +82,50 @@ export async function getReport(period: Period, from: string, to: string) {
   const cashOut = sum(periodMoves.filter((e) => e.usd < 0), (e) => -e.usd)
   // The two sides: money in and money out in the period, grouped by what it was
   // Each movement's line: expenses by category (salaries on their own), purchases by what they were for
-  const groupOf = (e: (typeof periodMoves)[number]) =>
-    e.kind === "expense" ? `exp_${e.detail ?? "other"}` : e.kind === "purchase" ? `pur_${e.detail ?? "stock"}` : ({ receipt_in: "customers", invoice: "customers", capital: "capital", debt_in: "debtsIn", receipt_out: "suppliers", debt_out: "debtsOut" } as const)[e.kind]
+  // Each movement's line and, under it, its sub-line: expenses by category, purchases by what they were for,
+  // customers and suppliers by name. Capital and debts have no sub-lines.
+  const placeOf = (e: (typeof periodMoves)[number]): [string, string | null] => {
+    switch (e.kind) {
+      case "expense":
+        return ["expenses", `exp_${e.detail ?? "other"}`]
+      case "purchase":
+        return ["purchases", `pur_${e.detail ?? "stock"}`]
+      case "receipt_in":
+      case "invoice":
+        return ["customers", e.detail ?? "—"]
+      case "receipt_out":
+        return ["suppliers", e.detail ?? "—"]
+      case "capital":
+        return ["capital", null]
+      case "debt_in":
+        return ["debtsIn", null]
+      default:
+        return ["debtsOut", null]
+    }
+  }
+  type Item = { date: string; label: string; amount: number; href: string | null }
+  type Sub = { key: string; amount: number; count: number; items: Item[] }
   const side = (sign: 1 | -1) => {
-    const groups: Record<string, { amount: number; count: number; items: { date: string; label: string; amount: number; href: string | null }[] }> = {}
+    const groups: Record<string, Sub & { subs: Record<string, Sub> }> = {}
     for (const e of periodMoves) {
       if (Math.sign(e.usd) !== sign) continue
-      const g = (groups[groupOf(e)] ??= { amount: 0, count: 0, items: [] })
-      g.amount = round2(g.amount + sign * e.usd)
+      const [top, sub] = placeOf(e)
+      const item = { date: e.date, label: e.label, amount: round2(sign * e.usd), href: e.href }
+      const g = (groups[top] ??= { key: top, amount: 0, count: 0, items: [], subs: {} })
+      g.amount = round2(g.amount + item.amount)
       g.count++
-      g.items.push({ date: e.date, label: e.label, amount: round2(sign * e.usd), href: e.href })
+      g.items.push(item)
+      if (sub) {
+        const s = (g.subs[sub] ??= { key: sub, amount: 0, count: 0, items: [] })
+        s.amount = round2(s.amount + item.amount)
+        s.count++
+        s.items.push(item)
+      }
     }
-    return Object.entries(groups).map(([key, v]) => ({ key, ...v })).sort((x, y) => y.amount - x.amount)
+    const byAmount = (x: { amount: number }, y: { amount: number }) => y.amount - x.amount
+    return Object.values(groups)
+      .map(({ subs, ...g }) => ({ ...g, subs: Object.values(subs).sort(byAmount) }))
+      .sort(byAmount)
   }
   const moneyIn = side(1)
   const moneyOut = side(-1)

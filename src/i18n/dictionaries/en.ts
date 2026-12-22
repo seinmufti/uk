@@ -407,7 +407,7 @@ const en = {
     opening: "Start",
     closing: "End",
     purchasesFor: "Purchases ({what})",
-    group: { customers: "Customers", capital: "Capital", debtsIn: "Debts", suppliers: "Suppliers", expenses: "Expenses", debtsOut: "Debts" },
+    group: { customers: "Customers", capital: "Capital", debtsIn: "Debts", suppliers: "Suppliers", expenses: "Expenses", purchases: "Purchases", debtsOut: "Debts" },
     costs: "Costs",
     costsSub: "Expenses + purchases for stock and expenses",
     netProfitSub: "Income − costs",

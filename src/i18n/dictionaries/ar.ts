@@ -408,7 +408,7 @@ const ar: DeepPartial<Messages> = {
     opening: "البداية",
     closing: "النهاية",
     purchasesFor: "مشتريات ({what})",
-    group: { customers: "الزبائن", capital: "رأس المال", debtsIn: "ديون", suppliers: "الموردون", expenses: "مصاريف", debtsOut: "ديون" },
+    group: { customers: "الزبائن", capital: "رأس المال", debtsIn: "ديون", suppliers: "الموردون", expenses: "المصاريف", purchases: "المشتريات", debtsOut: "ديون" },
     costs: "التكاليف",
     costsSub: "المصاريف + المشتريات للمخزون والمصاريف",
     netProfitSub: "الدخل − التكاليف",

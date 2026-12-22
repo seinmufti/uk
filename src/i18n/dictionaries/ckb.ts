@@ -408,7 +408,7 @@ const ckb: DeepPartial<Messages> = {
     opening: "سەرەتا",
     closing: "کۆتایی",
     purchasesFor: "کڕین ({what})",
-    group: { customers: "کڕیاران", capital: "سەرمایە", debtsIn: "قەرز", suppliers: "دابینکەران", expenses: "خەرجی", debtsOut: "قەرز" },
+    group: { customers: "کڕیاران", capital: "سەرمایە", debtsIn: "قەرز", suppliers: "دابینکەران", expenses: "خەرجییەکان", purchases: "کڕینەکان", debtsOut: "قەرز" },
     costs: "تێچووەکان",
     costsSub: "خەرجییەکان + کڕین بۆ کۆگا و خەرجی",
     netProfitSub: "داهات − تێچوو",
