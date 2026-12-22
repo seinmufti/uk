@@ -96,22 +96,16 @@ function Side({ title, rows, total, tone, t, locale, categoryNames }: { title: s
       <div className="divide-y">
         {rows.map((r) => (
           r.subs.length > 0 ? (
-            // Its kinds always show; each opens to its entries
-            <div key={r.key} className="py-1">
-              <div className="flex items-center justify-between gap-4 py-1.5 text-sm font-medium">
-                <span>
-                  {t.dynamic(`reports.group.${r.key}`, r.key)} <span className="text-xs font-normal text-muted-foreground">({r.count})</span>
-                </span>
-                {money(r.amount)}
-              </div>
-              <div className="divide-y divide-dashed ps-4">
+            // Closed at first: opens to its kinds, and each kind to its entries
+            <Line key={r.key} name={t.dynamic(`reports.group.${r.key}`, r.key)} count={r.count} amount={r.amount} strong>
+              <div className="divide-y divide-dashed">
                 {r.subs.map((s) => (
                   <Line key={s.key} name={subName(s.key)} count={s.count} amount={s.amount}>
                     <Entries items={s.items} locale={locale} />
                   </Line>
                 ))}
               </div>
-            </div>
+            </Line>
           ) : (
             <Line key={r.key} name={t.dynamic(`reports.group.${r.key}`, r.key)} count={r.count} amount={r.amount} strong>
               <Entries items={r.items} locale={locale} />
