@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils"
  * The expense category box: type to filter the list under it (scrolls when long) and click one, or type a new
  * name. The text goes back as typed; the dialog adds a new name when the expense is saved.
  */
-export function CategoryPicker({ value, options, onChange }: { value: string; options: string[]; onChange: (text: string) => void }) {
+export function CategoryPicker({ value, options, onChange, onAdd, adding }: { value: string; options: string[]; onChange: (text: string) => void; /** Adds the typed name as a category, there and then */ onAdd: (name: string) => void; adding?: boolean }) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   // Filter by what's typed, but show the whole list while the box still holds a chosen name
@@ -26,7 +26,18 @@ export function CategoryPicker({ value, options, onChange }: { value: string; op
         onChange={(e) => (onChange(e.target.value), setFiltering(true), setOpen(true))}
         onFocus={(e) => (e.target.select(), setFiltering(false), setOpen(true))}
         onBlur={() => setOpen(false)}
-        onKeyDown={(e) => e.key === "Escape" && open && (e.stopPropagation(), setOpen(false))}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && open) {
+            e.stopPropagation()
+            setOpen(false)
+          }
+          // Enter on a new name adds it (not the whole form)
+          if (e.key === "Enter" && isNew) {
+            e.preventDefault()
+            onAdd(value.trim())
+            setOpen(false)
+          }
+        }}
         role="combobox"
         aria-expanded={open}
         autoComplete="off"
@@ -49,11 +60,16 @@ export function CategoryPicker({ value, options, onChange }: { value: string; op
             </button>
           ))}
           {isNew && (
-            // Added when the expense is saved
-            <div className="flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-primary">
+            // Adds it straight away (and picks it)
+            <button
+              type="button"
+              disabled={adding}
+              onClick={() => (onAdd(value.trim()), setOpen(false))}
+              className="flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-start text-primary hover:bg-muted disabled:opacity-50"
+            >
               <Plus className="size-3.5 shrink-0" />
               <span className="truncate">{t("admin.addCategory", { name: value.trim() })}</span>
-            </div>
+            </button>
           )}
         </div>
       )}

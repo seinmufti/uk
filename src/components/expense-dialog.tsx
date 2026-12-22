@@ -33,12 +33,25 @@ export function ExpenseDialog({ editor, onSaved }: { editor: ExpenseEditor; onSa
   const router = useRouter()
   // The category box: what's typed (null: the chosen category's name). A name not in the list is added on Save.
   const [typed, setTyped] = useState<string | null>(null)
-  const shown = typed ?? label(form.category)
+  // Categories added here, by name, until the list refreshes
+  const [added, setAdded] = useState<Record<string, string>>({})
+  const nameOf = (key: string) => added[key] ?? label(key)
+  const shown = typed ?? nameOf(form.category)
+  const addNow = (name: string) =>
+    run(() => saveCategory(null, name), {
+      success: t("common.saved"),
+      then: (r) => {
+        setAdded((a) => ({ ...a, [r.key]: name }))
+        set("category", r.key)
+        setTyped(null)
+        router.refresh()
+      },
+    })
   const save = async () => {
     const name = shown.trim()
     let category = form.category
     if (typed !== null && name) {
-      const known = categories.find((c) => label(c.key).trim().toLowerCase() === name.toLowerCase())
+      const known = [...categories.map((c) => ({ key: c.key, name: label(c.key) })), ...Object.entries(added).map(([key, n]) => ({ key, name: n }))].find((c) => c.name.trim().toLowerCase() === name.toLowerCase())
       if (known) category = known.key
       else {
         const made = await saveCategory(null, name)
@@ -72,7 +85,7 @@ export function ExpenseDialog({ editor, onSaved }: { editor: ExpenseEditor; onSa
       <div className="grid grid-cols-2 gap-3">
         <Field label={t("common.category")}>
           {/* Pick from the list, or type a new name: it's added when the expense is saved */}
-          <CategoryPicker value={shown} options={categories.map((c) => label(c.key))} onChange={setTyped} />
+          <CategoryPicker value={shown} options={[...categories.map((c) => label(c.key)), ...Object.values(added).filter((n) => !categories.some((c) => label(c.key) === n))]} onChange={setTyped} onAdd={addNow} adding={pending} />
         </Field>
         <Field label={t("common.amount")}>
           <MoneyInput value={form.amount_usd} onChange={(e) => set("amount_usd", e.target.value)} currency={form.currency} onCurrencyChange={(c) => set("currency", c)} rate={form.rate_per_100} onRate={(r) => set("rate_per_100", r)} required />
