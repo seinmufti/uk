@@ -131,7 +131,14 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
-    /* Space for the scrollbar is always kept, so a scrollbar appearing never squeezes or shifts the layout */
+  }
+  /* Space for the scrollbar is always kept on what scrolls, so a scrollbar appearing never squeezes or shifts the
+     layout (only scrolling areas: on everything, icons and cut-off text would reserve it too) */
+  html,
+  .overflow-auto,
+  .overflow-y-auto,
+  .overflow-scroll,
+  .overflow-y-scroll {
     scrollbar-gutter: stable;
   }
   body {
