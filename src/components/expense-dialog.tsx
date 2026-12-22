@@ -37,8 +37,10 @@ export function ExpenseDialog({ editor, onSaved }: { editor: ExpenseEditor; onSa
   const [added, setAdded] = useState<Record<string, string>>({})
   const nameOf = (key: string) => added[key] ?? label(key)
   const shown = typed ?? nameOf(form.category)
+  // Its own pending state, so adding a category never holds up the Save button
+  const adder = useAction()
   const addNow = (name: string) =>
-    run(() => saveCategory(null, name), {
+    adder.run(() => saveCategory(null, name), {
       success: t("common.saved"),
       then: (r) => {
         setAdded((a) => ({ ...a, [r.key]: name }))
@@ -85,7 +87,7 @@ export function ExpenseDialog({ editor, onSaved }: { editor: ExpenseEditor; onSa
       <div className="grid grid-cols-2 gap-3">
         <Field label={t("common.category")}>
           {/* Pick from the list, or type a new name: it's added when the expense is saved */}
-          <CategoryPicker value={shown} options={[...categories.map((c) => label(c.key)), ...Object.values(added).filter((n) => !categories.some((c) => label(c.key) === n))]} onChange={setTyped} onAdd={addNow} adding={pending} />
+          <CategoryPicker value={shown} options={[...categories.map((c) => label(c.key)), ...Object.values(added).filter((n) => !categories.some((c) => label(c.key) === n))]} onChange={setTyped} onAdd={addNow} adding={adder.pending} />
         </Field>
         <Field label={t("common.amount")}>
           <MoneyInput value={form.amount_usd} onChange={(e) => set("amount_usd", e.target.value)} currency={form.currency} onCurrencyChange={(c) => set("currency", c)} rate={form.rate_per_100} onRate={(r) => set("rate_per_100", r)} required />
