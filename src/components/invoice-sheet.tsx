@@ -100,9 +100,16 @@ export function InvoiceSheet({ invoice, lang, kind = "sale", variant }: { invoic
         </tbody>
       </table>
 
-      {/* The totals (notes stay in the app, not on the sheet): never split across two pages */}
-      <section data-keep className="ms-auto mt-5 w-[300px] break-inside-avoid">
-        <div className="grid gap-1">
+      {/* Notes beside the totals: never split across two pages (moves to the next page whole) */}
+      <section data-keep className="mt-5 grid break-inside-avoid grid-cols-[1fr_300px] items-start gap-6">
+        {invoice.notes && (
+          // Notes beside the totals
+          <div className="relative min-h-32 rounded-xl border-2 border-neutral-400 p-4 pt-5">
+            <span className="absolute -top-3 end-4 rounded bg-neutral-800 px-2 py-0.5 text-xs font-semibold text-white">{t("common.notes")}</span>
+            <p className="whitespace-pre-wrap">{invoice.notes}</p>
+          </div>
+        )}
+        <div className="grid gap-1 col-start-2">
           {discounted && (
             <>
               <Sum label={t(mode === "iqd" ? "invoices.totalIqd" : "invoices.subtotalUsd")} value={money(invoice.subtotal_usd)} />
@@ -277,8 +284,15 @@ export function ReceiptSheet({ receipt, party, lang }: { receipt: Receipt; party
         </tbody>
       </table>
 
-      <section data-keep className="ms-auto mt-5 w-[300px] break-inside-avoid">
-        <div className="grid gap-1">
+      <section data-keep className="mt-5 grid break-inside-avoid grid-cols-[1fr_300px] items-start gap-6">
+        {receipt.notes && (
+          // Notes beside the totals
+          <div className="relative min-h-32 rounded-xl border-2 border-neutral-400 p-4 pt-5">
+            <span className="absolute -top-3 end-4 rounded bg-neutral-800 px-2 py-0.5 text-xs font-semibold text-white">{t("common.notes")}</span>
+            <p className="whitespace-pre-wrap">{receipt.notes}</p>
+          </div>
+        )}
+        <div className="grid gap-1 col-start-2">
           <Sum strong label={`${t("receipts.amount")} (${cur})`} value={amount} />
         </div>
       </section>

@@ -6,6 +6,7 @@ import { useRef, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
 import { useI18n } from "@/i18n/provider"
 import { saveInvoice } from "@/lib/actions/invoices"
 import { savePurchase } from "@/lib/actions/purchases"
@@ -388,6 +389,10 @@ export function InvoiceForm({
         )}
       </div>
       )}
+
+      <Field label={t("common.notes")}>
+        <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
+      </Field>
 
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={() => router.back()}>
