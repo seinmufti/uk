@@ -1,45 +1,98 @@
 import { ChevronLeft, ChevronRight } from "lucide-react"
-import { Amount } from "@/components/amount"
 import Link from "next/link"
-import { IncomeChart } from "@/components/income-chart"
 import { LinkTabs } from "@/components/link-tabs"
 import { PageHeader } from "@/components/page-header"
 import { ZakatPercent } from "@/components/zakat-percent"
 import { buttonVariants } from "@/components/ui/button"
 import { getLocale, getT } from "@/i18n/server"
+import type { Locale } from "@/i18n/locales"
 import { formatDate, isPeriod, PERIODS, periodLabel, periodRange, shiftPeriod, today, type Period } from "@/lib/dates"
 import { getReport } from "@/lib/data/reports"
-import { iqd, usd, usdToIqd } from "@/lib/money"
-import { getRate } from "@/lib/rate"
+import { listExpenseCategories } from "@/lib/data/categories"
+import { iqd, usd } from "@/lib/money"
 import { cn } from "@/lib/utils"
 
-function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: "good" | "bad" }) {
+/** A label and a USD amount on one line */
+function Row({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-lg border p-3">
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className={cn("mt-0.5 text-xl font-semibold tabular-nums", tone === "good" && "text-emerald-700 dark:text-emerald-400", tone === "bad" && "text-red-700 dark:text-red-400")}>{value}</div>
-      {sub && <div className="mt-0.5 text-xs text-muted-foreground tabular-nums">{sub}</div>}
+    <div className="flex justify-between gap-4 text-sm">
+      <span className="text-muted-foreground">{label}</span>
+      <bdi dir="ltr" className="tabular-nums">
+        {usd(value)}
+      </bdi>
     </div>
   )
 }
 
-function Line({ label, value, strong, indent }: { label: string; value: number; strong?: boolean; indent?: boolean }) {
+type SideRow = { key: string; amount: number; count: number; items: { date: string; label: string; amount: number; href: string | null }[] }
+
+/** One side (money in or money out): what it was, how much, and the total. A line opens to show its entries. */
+function Side({ title, rows, total, tone, t, locale, categoryNames }: { title: string; rows: SideRow[]; total: number; tone: "good" | "bad"; t: Awaited<ReturnType<typeof getT>>; locale: Locale; categoryNames: Record<string, string | null> }) {
+  // A line's name: an expense category, a purchase's purpose, or the kind of money
+  const groupLabel = (key: string) =>
+    key.startsWith("exp_")
+      ? categoryNames[key.slice(4)] || t.dynamic(`expenses.categories.${key.slice(4)}`, key.slice(4))
+      : key.startsWith("pur_")
+        ? t("reports.purchasesFor", { what: key === "pur_expense" ? t("expenses.title") : t.dynamic(`inventory.kind.${key.slice(4)}`, key.slice(4)) })
+        : t.dynamic(`reports.group.${key}`, key)
   return (
-    <div className={cn("flex justify-between gap-4 py-1 text-sm", strong && "border-t pt-2 font-semibold", indent && "ps-3")}>
-      <span className={strong ? "" : "text-muted-foreground"}>{label}</span>
-      <span className="tabular-nums"><Amount usd={value} /></span>
-    </div>
+    <section className="rounded-lg border p-4">
+      <h2 className={cn("mb-2 font-medium", tone === "good" ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400")}>{title}</h2>
+      {rows.length === 0 && <p className="py-2 text-sm text-muted-foreground">{t("common.noData")}</p>}
+      {rows.map((r) => (
+        <details key={r.key} className="group border-b last:border-0">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-2 text-sm hover:text-foreground [&::-webkit-details-marker]:hidden">
+            <span className="flex items-center gap-1.5">
+              <ChevronRight className="size-3.5 text-muted-foreground transition-transform group-open:rotate-90 rtl:rotate-180 rtl:group-open:rotate-90" />
+              {groupLabel(r.key)} <span className="text-xs text-muted-foreground">({r.count})</span>
+            </span>
+            <bdi dir="ltr" className="tabular-nums">
+              {usd(r.amount)}
+            </bdi>
+          </summary>
+          {/* Its entries, newest first; each opens where it was recorded */}
+          <div className="mb-2 grid gap-0.5 ps-5">
+            {[...r.items].reverse().map((e, i) => {
+              const line = (
+                <>
+                  <span className="w-24 shrink-0 text-muted-foreground tabular-nums">{formatDate(e.date, locale)}</span>
+                  <span className="min-w-0 flex-1 truncate">{e.label}</span>
+                  <bdi dir="ltr" className="tabular-nums">
+                    {usd(e.amount)}
+                  </bdi>
+                </>
+              )
+              return e.href ? (
+                <Link key={i} href={e.href} className="flex items-center gap-3 rounded px-1.5 py-1 text-xs hover:bg-muted">
+                  {line}
+                </Link>
+              ) : (
+                <div key={i} className="flex items-center gap-3 px-1.5 py-1 text-xs">
+                  {line}
+                </div>
+              )
+            })}
+          </div>
+        </details>
+      ))}
+      <div className={cn("mt-1 flex justify-between gap-4 border-t pt-2 font-semibold", tone === "good" ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400")}>
+        <span>{t("common.total")}</span>
+        <bdi dir="ltr" className="tabular-nums">
+          {usd(total)}
+        </bdi>
+      </div>
+    </section>
   )
 }
 
 export default async function ReportsPage({ searchParams }: PageProps<"/reports">) {
   const params = await searchParams
-  const t = await getT()
+  const [t, locale] = await Promise.all([getT(), getLocale()])
   const period: Period = isPeriod(params.period) ? params.period : "monthly"
   const anchor = typeof params.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(params.date) ? params.date : today()
   const { from, to } = periodRange(period, anchor)
-  const [report, rate] = await Promise.all([getReport(period, from, to), getRate()])
-  const inIqd = (n: number) => (rate ? iqd(usdToIqd(n, rate.rate)) : undefined)
+  const [report, categories] = await Promise.all([getReport(period, from, to), listExpenseCategories()])
+  const categoryNames = Object.fromEntries(categories.map((c) => [c.key, c.name]))
   const href = (p: Period, d: string) => `/reports?period=${p}&date=${d}`
   const b = report.balance
 
@@ -63,76 +116,44 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
         }
       />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label={t("reports.income")} value={usd(report.income)} sub={`${t("reports.invoiceCount", { count: report.invoiceCount })} · ${inIqd(report.income) ?? ""}`} />
-        <Stat label={t("reports.expenses")} value={usd(report.expenses)} sub={inIqd(report.expenses)} />
-        <Stat label={t("reports.purchases")} value={usd(report.purchases)} sub={inIqd(report.purchases)} />
-        <Stat label={t("reports.netProfit")} value={usd(report.netProfit)} sub={inIqd(report.netProfit)} tone={report.netProfit >= 0 ? "good" : "bad"} />
+      {/* Two sides: money in and money out in this period (the Wallet's movements), in USD at each entry's own rate */}
+      <div className="grid items-start gap-4 md:grid-cols-2">
+        <Side title={t("reports.in")} rows={report.moneyIn} total={report.cashFlow.in} tone="good" t={t} locale={locale} categoryNames={categoryNames} />
+        <Side title={t("reports.out")} rows={report.moneyOut} total={report.cashFlow.out} tone="bad" t={t} locale={locale} categoryNames={categoryNames} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
-        {period !== "daily" && (
-          <section className="rounded-lg border p-4">
-            <h2 className="mb-2 text-sm font-medium">{t("reports.overTime")}</h2>
-            <IncomeChart data={report.chart} />
-          </section>
-        )}
-        <section className={cn("rounded-lg border p-4", period === "daily" && "lg:col-span-2")}>
-          <h2 className="mb-3 text-sm font-medium">{t("reports.byCategory")}</h2>
-          {report.byCategory.length === 0 && <p className="text-sm text-muted-foreground">{t("common.noData")}</p>}
-          <div className="grid gap-2.5">
-            {report.byCategory.map((c) => (
-              <div key={c.category} className="grid gap-1">
-                <div className="flex justify-between text-sm">
-                  <span>{t.dynamic(`expenses.categories.${c.category}`, c.category)}</span>
-                  <span className="tabular-nums"><Amount usd={c.amount} /></span>
-                </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                  <div className="h-full rounded-full bg-[#eb6834]" style={{ width: `${(c.amount / report.expenses) * 100}%` }} />
-                </div>
-              </div>
-            ))}
+      <section className="grid gap-1 rounded-lg border p-4">
+        <Row label={t("reports.opening")} value={report.opening} />
+        <Row label={t("reports.in")} value={report.cashFlow.in} />
+        <Row label={t("reports.out")} value={0 - report.cashFlow.out || 0} />
+        <div className="mt-1 flex items-baseline justify-between gap-4 border-t pt-2 font-semibold">
+          <span>{t("reports.closing")}</span>
+          <bdi dir="ltr" className="text-lg tabular-nums">
+            {usd(b.cash)}
+          </bdi>
+        </div>
+        {/* What the Wallet holds then, in each currency */}
+        <div className="flex justify-between gap-4 text-xs text-muted-foreground tabular-nums">
+          <span>{t("reports.walletHeld")}</span>
+          <bdi dir="ltr">
+            {usd(b.held.usd)} · {iqd(b.held.iqd)}
+          </bdi>
+        </div>
+      </section>
+
+      {period === "yearly" && (
+        <section className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-4 dark:border-emerald-900">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h2 className="font-medium">{t("reports.zakat")}</h2>
+            <ZakatPercent value={report.zakat.percent} />
+          </div>
+          <Row label={t("reports.zakatBase")} value={report.zakat.base} />
+          <div className="mt-2 flex items-baseline justify-between border-t pt-3">
+            <span className="font-medium">{t("reports.zakatDue", { percent: report.zakat.percent })}</span>
+            <span className="block text-xl font-semibold text-emerald-800 tabular-nums dark:text-emerald-400">{usd(report.zakat.due)}</span>
           </div>
         </section>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-lg border p-4">
-          <div className="mb-2 flex items-baseline justify-between">
-            <h2 className="font-medium">{t("reports.balanceSheet")}</h2>
-            <span className="text-xs text-muted-foreground">{t("reports.balanceAsOf", { date: formatDate(to, await getLocale()) })}</span>
-          </div>
-          <div className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{t("reports.assets")}</div>
-          <Line indent label={t("reports.cash")} value={b.cash} />
-          <Line indent label={t("reports.stock")} value={b.stock} />
-          <Line indent label={t("reports.fixedAssets")} value={b.fixedAssets} />
-          <Line indent label={t("reports.receivables")} value={b.receivables} />
-          <Line strong label={t("reports.totalAssets")} value={b.totalAssets} />
-          <div className="mt-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">{t("reports.liabilities")}</div>
-          <Line indent label={t("reports.payables")} value={b.payables} />
-          <Line strong label={t("reports.totalLiabilities")} value={b.totalLiabilities} />
-          <div className="mt-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">{t("reports.equity")}</div>
-          <Line indent label={t("reports.capital")} value={b.capital} />
-          <Line indent label={t("reports.retained")} value={b.retained} />
-          <Line strong label={t("reports.totalEquity")} value={b.totalEquity} />
-        </section>
-
-        {period === "yearly" && (
-          <section className="h-fit rounded-lg border border-emerald-200 dark:border-emerald-900 bg-emerald-50/50 p-4">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <h2 className="font-medium">{t("reports.zakat")}</h2>
-              <ZakatPercent value={report.zakat.percent} />
-            </div>
-            <Line label={t("reports.zakatBase")} value={report.zakat.base} />
-            <div className="mt-2 flex items-baseline justify-between border-t pt-3">
-              <span className="font-medium">{t("reports.zakatDue", { percent: report.zakat.percent })}</span>
-              <span className="text-end">
-                <span className="block text-xl font-semibold text-emerald-800 dark:text-emerald-400 tabular-nums"><Amount usd={report.zakat.due} /></span>
-              </span>
-            </div>
-          </section>
-        )}
-      </div>
+      )}
     </div>
   )
 }

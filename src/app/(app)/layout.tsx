@@ -7,6 +7,8 @@ import { Suspense } from "react"
 import { LiveData } from "@/components/live-data"
 import { RateBadge } from "@/components/rate-badge"
 import { RateProvider } from "@/components/rate-provider"
+import { CategoriesProvider } from "@/components/categories-provider"
+import { listExpenseCategories } from "@/lib/data/categories"
 import { SettingsMenu } from "@/components/settings-menu"
 import { getT } from "@/i18n/server"
 import { getSession } from "@/lib/auth"
@@ -16,9 +18,10 @@ import { getRate } from "@/lib/rate"
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const session = await getSession()
   if (!session) redirect("/login")
-  const [t, rate] = await Promise.all([getT(), getRate()])
+  const [t, rate, categories] = await Promise.all([getT(), getRate(), DB_READY ? listExpenseCategories() : Promise.resolve([])])
   return (
     <RateProvider rate={rate?.rate ?? null}>
+    <CategoriesProvider categories={categories}>
     <div className="flex h-dvh flex-col">
       <LiveData />
       <header className="relative flex h-12 shrink-0 items-center gap-2 border-b bg-card px-3 md:px-5 print:hidden">
@@ -51,6 +54,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         )}
       </main>
     </div>
+    </CategoriesProvider>
     </RateProvider>
   )
 }

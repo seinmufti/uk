@@ -1,6 +1,7 @@
-import { ArrowLeftRight, BarChart3, Banknote, Building2, CalendarCheck, FileText, HandCoins, Package, Plus, Receipt, ShoppingCart, Truck, Users, UserSquare2, Wallet } from "lucide-react"
+import { ArrowLeftRight, BarChart3, Banknote, Building2, CalendarCheck, FileText, HandCoins, Package, Plus, Receipt, Settings2, ShoppingCart, Truck, Users, UserSquare2, Wallet } from "lucide-react"
 import Link from "next/link"
 import { getT } from "@/i18n/server"
+import { getSession } from "@/lib/auth"
 import type { MessageKey } from "@/i18n/types"
 import { featureOf, isEnabled } from "@/lib/features"
 import { cn } from "@/lib/utils"
@@ -70,9 +71,12 @@ const GROUPS: { title: MessageKey; color: keyof typeof COLORS; tiles: Tile[] }[]
   },
 ]
 
+// The Admin tile at the bottom of the page (hidden for now)
+const SHOW_ADMIN_TILE = false
+
 /** The homepage: every section as a tile, grouped in columns. */
 export default async function HomePage() {
-  const t = await getT()
+  const [t, me] = await Promise.all([getT(), getSession()])
   return (
     <div className="mx-auto grid max-w-6xl gap-6 p-4 sm:grid-cols-2 md:p-8 lg:grid-cols-4">
       {GROUPS.map((g) => ({ ...g, tiles: g.tiles.filter((tile) => { const f = featureOf(tile.href.split("?")[0]); return !f || isEnabled(f) }) }))
@@ -112,7 +116,16 @@ export default async function HomePage() {
           ))}
         </section>
       ))}
+      {/* Admin, at the bottom: expense categories (and accounts) */}
+      {/* Hidden for now: set SHOW_ADMIN_TILE to show it again */}
+      {SHOW_ADMIN_TILE && (me?.admin || me?.userId === "demo") && (
+        <Link prefetch={false} href="/admin" className="glow-tile flex items-center gap-3 rounded-xl border border-s-4 border-s-slate-500 bg-card p-3 shadow-xs [--glow:var(--color-slate-400)] sm:col-span-2 lg:col-span-4">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700 dark:bg-slate-500/20 dark:text-slate-300">
+            <Settings2 className="size-4" />
+          </span>
+          <span className="text-sm font-medium">{t("admin.title")}</span>
+        </Link>
+      )}
     </div>
   )
 }
-

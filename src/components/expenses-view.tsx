@@ -9,7 +9,8 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { useI18n } from "@/i18n/provider"
 import { deleteExpense } from "@/lib/actions/records"
 import { formatDate } from "@/lib/dates"
-import { EXPENSE_CATEGORIES, type Expense, type PurchaseRow } from "@/lib/data/types"
+import type { Expense, PurchaseRow } from "@/lib/data/types"
+import { useCategories } from "./categories-provider"
 import Link from "next/link"
 import { docNumber } from "@/lib/money"
 import { DateInput } from "./date-input"
@@ -22,6 +23,7 @@ export function ExpensesView({ expenses, purchases = [], from, to, category }: {
   const { t, locale } = useI18n()
   const router = useRouter()
   const editor = useExpenseEditor()
+  const { categories, label } = useCategories()
   const total = expenses.reduce((s, e) => s + e.amount_usd, 0) + purchases.reduce((s, p) => s + p.total_usd, 0)
   const empty = expenses.length === 0 && purchases.length === 0
 
@@ -51,9 +53,9 @@ export function ExpensesView({ expenses, purchases = [], from, to, category }: {
         <Field label={t("common.category")}>
           <NativeSelect value={category} onChange={(e) => filter({ category: e.target.value })} className="w-44">
             <option value="">{t("common.all")}</option>
-            {EXPENSE_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {t(`expenses.categories.${c}`)}
+            {categories.map((c) => (
+              <option key={c.key} value={c.key}>
+                {label(c.key)}
               </option>
             ))}
           </NativeSelect>
@@ -94,7 +96,7 @@ export function ExpensesView({ expenses, purchases = [], from, to, category }: {
                     </Badge>
                   )}
                 </TableCell>
-                <TableCell className="hidden sm:table-cell">{t.dynamic(`expenses.categories.${e.category}`, e.category)}</TableCell>
+                <TableCell className="hidden sm:table-cell">{label(e.category)}</TableCell>
                 <TableCell className="text-end tabular-nums"><Amount usd={e.amount_usd} currency={e.currency} rate={e.rate_per_100} /></TableCell>
                 <TableCell>
                   <div className="flex justify-end gap-1">

@@ -82,7 +82,8 @@ export type Debt = {
 }
 
 export const EXPENSE_CATEGORIES = ["rent", "utilities", "salaries", "fuel", "supplies", "maintenance", "marketing", "taxes", "other"] as const
-export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number]
+/** A category key (the built-in ones above, or one added in Admin) */
+export type ExpenseCategory = string
 export type Expense = {
   id: string
   date: string

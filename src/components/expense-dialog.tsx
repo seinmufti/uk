@@ -1,15 +1,18 @@
 "use client"
 
-import { Checkbox } from "@/components/ui/checkbox"
+import { useState } from "react"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { useI18n } from "@/i18n/provider"
 import { saveExpense } from "@/lib/actions/records"
 import { today } from "@/lib/dates"
-import { EXPENSE_CATEGORIES, type AmountCurrency, type ExpenseCategory } from "@/lib/data/types"
+import type { AmountCurrency, ExpenseCategory } from "@/lib/data/types"
+import { useCategories } from "./categories-provider"
+import { CategoryPicker } from "./category-picker"
+import { saveCategory } from "@/lib/actions/categories"
+import { useRouter } from "next/navigation"
 import { num } from "@/lib/money"
 import { DateInput } from "./date-input"
-import { Field, NativeSelect } from "./form-bits"
+import { Field } from "./form-bits"
 import { FormDialog, useEditor } from "./form-dialog"
 import { MoneyInput } from "./money-input"
 import { useRate } from "./rate-provider"
@@ -26,16 +29,37 @@ export function ExpenseDialog({ editor, onSaved }: { editor: ExpenseEditor; onSa
   const { pending, run } = useAction()
   const todayRate = useRate()
   const { form, set } = editor
+  const { categories, label } = useCategories()
+  const router = useRouter()
+  // The category box: what's typed (null: the chosen category's name). A name not in the list is added on Save.
+  const [typed, setTyped] = useState<string | null>(null)
+  const shown = typed ?? label(form.category)
+  const save = async () => {
+    const name = shown.trim()
+    let category = form.category
+    if (typed !== null && name) {
+      const known = categories.find((c) => label(c.key).trim().toLowerCase() === name.toLowerCase())
+      if (known) category = known.key
+      else {
+        const made = await saveCategory(null, name)
+        if (!made.ok) return made
+        category = made.key
+        router.refresh()
+      }
+    }
+    return saveExpense(editor.id, { ...form, category, amount_usd: num(form.amount_usd), rate_per_100: form.rate_per_100 || todayRate })
+  }
   return (
     <FormDialog
       title={editor.id ? t("expenses.edit") : t("expenses.new")}
       open={editor.open}
-      onOpenChange={editor.setOpen}
+      onOpenChange={(open) => (setTyped(null), editor.setOpen(open))}
       pending={pending}
       onSubmit={() =>
-        run(() => saveExpense(editor.id, { ...form, amount_usd: num(form.amount_usd), rate_per_100: form.rate_per_100 || todayRate }), {
+        run(save, {
           success: t("common.saved"),
           then: () => {
+            setTyped(null)
             editor.setOpen(false)
             onSaved?.()
           },
@@ -47,13 +71,8 @@ export function ExpenseDialog({ editor, onSaved }: { editor: ExpenseEditor; onSa
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label={t("common.category")}>
-          <NativeSelect value={form.category} onChange={(e) => set("category", e.target.value as ExpenseCategory)}>
-            {EXPENSE_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {t(`expenses.categories.${c}`)}
-              </option>
-            ))}
-          </NativeSelect>
+          {/* Pick from the list, or type a new name: it's added when the expense is saved */}
+          <CategoryPicker value={shown} options={categories.map((c) => label(c.key))} onChange={setTyped} />
         </Field>
         <Field label={t("common.amount")}>
           <MoneyInput value={form.amount_usd} onChange={(e) => set("amount_usd", e.target.value)} currency={form.currency} onCurrencyChange={(c) => set("currency", c)} rate={form.rate_per_100} onRate={(r) => set("rate_per_100", r)} required />
@@ -62,10 +81,6 @@ export function ExpenseDialog({ editor, onSaved }: { editor: ExpenseEditor; onSa
       <Field label={t("common.date")}>
         <DateInput value={form.date} onChange={(e) => set("date", e.target.value)} required />
       </Field>
-      <Label className="flex items-center gap-2 font-normal">
-        <Checkbox checked={form.recurring} onCheckedChange={(v) => set("recurring", !!v)} />
-        {t("expenses.recurring")}
-      </Label>
     </FormDialog>
   )
 }

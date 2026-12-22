@@ -16,6 +16,10 @@ export type WalletEntry = {
   currency: Currency
   /** In its own currency (USD, or whole IQD). Positive: money in. Negative: money out. */
   amount: number
+  /** The same in USD at its own rate (for reports, which add everything up in USD) */
+  usd: number
+  /** What it was, more closely: an expense's category, or what a purchase was bought for */
+  detail?: string
   href: string | null
   /** Each currency's balance after this movement */
   balanceUsd: number
@@ -39,8 +43,8 @@ export async function getWallet(): Promise<{ entries: WalletEntry[]; balance: Wa
     db().from("inventory_items").select("id, name, value_usd, date, currency, rate_per_100").eq("kind", "capital"),
     db().from("receipts").select("id, kind, number, date, party, amount_usd, invoice_id, debt_id, currency, rate_per_100"),
     db().from("invoices").select("id, number, date, amount_paid_usd, currency_mode, rate_per_100, customers(name)"),
-    db().from("purchases").select("id, number, date, amount_paid_usd, currency_mode, rate_per_100, suppliers(name)"),
-    db().from("expenses").select("id, date, description, amount_usd, currency, rate_per_100"),
+    db().from("purchases").select("id, number, date, amount_paid_usd, currency_mode, rate_per_100, purpose, suppliers(name)"),
+    db().from("expenses").select("id, date, description, amount_usd, currency, rate_per_100, category"),
     db().from("debts").select("id, direction, party, date, paid_usd, purchase_id, notes, currency, rate_per_100"),
     db().from("settings").select("last_rate_per_100").eq("id", 1).maybeSingle(),
   ])
@@ -51,10 +55,10 @@ export async function getWallet(): Promise<{ entries: WalletEntry[]; balance: Wa
 
   const out: Omit<WalletEntry, "balanceUsd" | "balanceIqd">[] = []
   // A USD value as it moved: USD as is, IQD in whole dinars at the record's own rate
-  const add = (e: Omit<WalletEntry, "balanceUsd" | "balanceIqd" | "amount" | "currency">, usdValue: number, currency: string | null, rate: unknown) => {
+  const add = (e: Omit<WalletEntry, "balanceUsd" | "balanceIqd" | "amount" | "currency" | "usd">, usdValue: number, currency: string | null, rate: unknown) => {
     const cur: Currency = currency === "iqd" ? "iqd" : "usd"
     const amount = cur === "iqd" ? Math.round(usdToIqd(usdValue, num(rate) || lastRate)) : round2(usdValue)
-    if (amount !== 0) out.push({ ...e, currency: cur, amount })
+    if (amount !== 0) out.push({ ...e, currency: cur, amount, usd: round2(usdValue) })
   }
 
   for (const c of must(capital)) add({ date: c.date, kind: "capital", label: c.name, href: "/inventory?tab=capital" }, num(c.value_usd), c.currency, c.rate_per_100)
@@ -70,11 +74,11 @@ export async function getWallet(): Promise<{ entries: WalletEntry[]; balance: Wa
     // An IQD-only invoice is paid in IQD; the others in USD
     if (direct > 0.005) add({ date: i.date, kind: "invoice", label: `#${docNumber(i.number)}${i.customers ? ` · ${i.customers.name}` : ""}`, href: `/invoices/${i.id}` }, direct, i.currency_mode === "iqd" ? "iqd" : "usd", i.rate_per_100)
   }
-  for (const p of must(purchases) as unknown as { id: string; number: number; date: string; amount_paid_usd: string; currency_mode: string; rate_per_100: string | null; suppliers: { name: string } | null }[]) {
+  for (const p of must(purchases) as unknown as { id: string; number: number; date: string; amount_paid_usd: string; currency_mode: string; rate_per_100: string | null; purpose: string | null; suppliers: { name: string } | null }[]) {
     const paid = num(p.amount_paid_usd)
-    if (paid > 0.005) add({ date: p.date, kind: "purchase", label: `#${docNumber(p.number)}${p.suppliers ? ` · ${p.suppliers.name}` : ""}`, href: `/purchases/${p.id}` }, -paid, p.currency_mode === "iqd" ? "iqd" : "usd", p.rate_per_100)
+    if (paid > 0.005) add({ date: p.date, kind: "purchase", label: `#${docNumber(p.number)}${p.suppliers ? ` · ${p.suppliers.name}` : ""}`, href: `/purchases/${p.id}`, detail: p.purpose ?? "stock" }, -paid, p.currency_mode === "iqd" ? "iqd" : "usd", p.rate_per_100)
   }
-  for (const e of must(expenses)) add({ date: e.date, kind: "expense", label: e.description, href: "/expenses" }, -num(e.amount_usd), e.currency, e.rate_per_100)
+  for (const e of must(expenses)) add({ date: e.date, kind: "expense", label: e.description, href: "/expenses", detail: e.category }, -num(e.amount_usd), e.currency, e.rate_per_100)
   for (const d of must(debts)) {
     const direct = num(d.paid_usd) - byReceipts("debt_id", d.id)
     if (direct > 0.005)

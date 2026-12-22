@@ -4,7 +4,7 @@ import { tracked } from "./tracked"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { db, must } from "@/lib/db"
-import { EXPENSE_CATEGORIES, INVENTORY_KINDS } from "@/lib/data/types"
+import { INVENTORY_KINDS } from "@/lib/data/types"
 import { round6 } from "@/lib/money"
 import { fail, type ActionResult } from "./result"
 
@@ -112,7 +112,7 @@ const deleteDebtAction = async (id: string) => remove("debts", id, DEBT_PATHS)
 
 const ExpenseSchema = z.object({
   date: z.string().min(1),
-  category: z.enum(EXPENSE_CATEGORIES),
+  category: z.string().min(1),
   description: z.string().trim().min(1, "Description is required"),
   amount_usd: z.coerce.number().positive("Amount is required").transform(round6),
   recurring: z.boolean(),

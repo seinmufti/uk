@@ -24,7 +24,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang={locale} dir={dir} suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} ${notoArabic.variable} h-full antialiased`}>
       <body className="min-h-full bg-background">
-        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
+        {/* The theme script runs from the server's HTML; in the browser it's inert data, so React doesn't warn about a script tag */}
+        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange scriptProps={{ type: typeof window === "undefined" ? "text/javascript" : "application/json" }}>
           <I18nProvider locale={locale}>
             <TooltipProvider>{children}</TooltipProvider>
             <Toaster position="bottom-right" dir={dir} />
