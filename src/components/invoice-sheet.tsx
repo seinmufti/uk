@@ -105,7 +105,7 @@ export function InvoiceSheet({ invoice, lang, kind = "sale", variant }: { invoic
         {invoice.notes && (
           // Notes beside the totals
           <div className="relative min-h-32 rounded-xl border-2 border-neutral-400 p-4 pt-5">
-            <span className="absolute -top-3 end-4 rounded bg-neutral-800 px-2 py-0.5 text-xs font-semibold text-white">{t("common.notes")}</span>
+            <span className="absolute -top-3 start-4 rounded bg-neutral-800 px-2 py-0.5 text-xs font-semibold text-white">{t("common.notes")}</span>
             <p className="whitespace-pre-wrap">{invoice.notes}</p>
           </div>
         )}
@@ -288,7 +288,7 @@ export function ReceiptSheet({ receipt, party, lang }: { receipt: Receipt; party
         {receipt.notes && (
           // Notes beside the totals
           <div className="relative min-h-32 rounded-xl border-2 border-neutral-400 p-4 pt-5">
-            <span className="absolute -top-3 end-4 rounded bg-neutral-800 px-2 py-0.5 text-xs font-semibold text-white">{t("common.notes")}</span>
+            <span className="absolute -top-3 start-4 rounded bg-neutral-800 px-2 py-0.5 text-xs font-semibold text-white">{t("common.notes")}</span>
             <p className="whitespace-pre-wrap">{receipt.notes}</p>
           </div>
         )}
