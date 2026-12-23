@@ -1,4 +1,4 @@
-import Link from "next/link"
+import Link from "@/components/app-nav"
 import { PageHeader } from "@/components/page-header"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { getLocale, getT } from "@/i18n/server"

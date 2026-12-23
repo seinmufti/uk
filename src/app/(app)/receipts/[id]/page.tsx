@@ -1,5 +1,5 @@
 import { ArrowLeft } from "lucide-react"
-import Link from "next/link"
+import Link from "@/components/app-nav"
 import { notFound } from "next/navigation"
 import { ReceiptExport } from "@/components/receipt-export"
 import { ReceiptActions } from "@/components/receipt-actions"

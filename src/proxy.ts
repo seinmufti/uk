@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { featureOf, isEnabled } from "@/lib/features"
+import { officialPath } from "@/lib/redefined"
 import { SESSION_COOKIE } from "@/lib/session-cookie"
 import { activeAccount } from "@/lib/account-check"
 import { verifyToken } from "@/lib/session-token"
@@ -20,7 +21,8 @@ export async function proxy(request: NextRequest) {
   const path = base && raw.startsWith(base) ? raw.slice(base.length) || "/" : raw
   // Locally the root app hands /demo over to the demo dev server, which checks it itself
   if (!base && (path === "/demo" || path.startsWith("/demo/"))) return NextResponse.next()
-  const feature = featureOf(path)
+  // The redesign has the same sections on and off as the official app
+  const feature = featureOf(officialPath(path))
   if (feature && !isEnabled(feature)) return new NextResponse("Not found", { status: 404 })
   if (request.method === "GET" || request.method === "HEAD" || OPEN.includes(path)) return NextResponse.next()
   // Writes need a genuine (signed) sign-in cookie of an account that is still allowed in

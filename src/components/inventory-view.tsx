@@ -2,7 +2,7 @@
 
 import { Pencil, Plus } from "lucide-react"
 import { Amount } from "@/components/amount"
-import Link from "next/link"
+import Link from "@/components/app-nav"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table"

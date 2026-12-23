@@ -2,7 +2,7 @@
 
 import { Banknote, Pencil, Plus } from "lucide-react"
 import { Amount } from "@/components/amount"
-import Link from "next/link"
+import Link from "@/components/app-nav"
 import { useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"

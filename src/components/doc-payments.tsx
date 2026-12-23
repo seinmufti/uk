@@ -1,5 +1,5 @@
 import { Plus } from "lucide-react"
-import Link from "next/link"
+import Link from "@/components/app-nav"
 import { Amount } from "@/components/amount"
 import { buttonVariants } from "@/components/ui/button"
 import { getLocale, getT } from "@/i18n/server"

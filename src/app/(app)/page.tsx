@@ -1,5 +1,5 @@
 import { ArrowLeftRight, BarChart3, Banknote, Building2, CalendarCheck, FileText, HandCoins, Package, Plus, Receipt, Settings2, ShoppingCart, Truck, Users, UserSquare2, Wallet } from "lucide-react"
-import Link from "next/link"
+import Link from "@/components/app-nav"
 import { getT } from "@/i18n/server"
 import { getSession } from "@/lib/auth"
 import type { MessageKey } from "@/i18n/types"

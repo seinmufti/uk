@@ -1,7 +1,7 @@
 "use client"
 
 import { ArrowDownLeft, ArrowUpRight, RefreshCw, UserPlus } from "lucide-react"
-import { useRouter } from "next/navigation"
+import { useRouter } from "@/components/app-nav"
 import { useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"

@@ -1,6 +1,6 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
+import { revalidatePath } from "@/lib/revalidate"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import { z } from "zod"
@@ -10,9 +10,13 @@ import { db, must } from "@/lib/db"
 import { checkPassword, hashPassword } from "@/lib/passwords"
 import { COOKIE_PATH, SESSION_COOKIE } from "@/lib/session-cookie"
 import { DAY, signToken } from "@/lib/session-token"
+import { REDEFINED } from "@/lib/redefined"
 import type { ActionResult } from "./result"
 
 const SESSION_DAYS = 30
+
+/** Where signing in leads: the redesign when it was asked for, else the official app */
+const home = (to: unknown) => (to === "redefined" ? REDEFINED : "/")
 
 async function startSession(uid: string, name: string, admin = false) {
   const token = await signToken({ kind: "session", uid, name, admin, exp: Date.now() + SESSION_DAYS * DAY })
@@ -20,10 +24,10 @@ async function startSession(uid: string, name: string, admin = false) {
 }
 
 /** Demo deployment only: one button, no account. */
-export async function signInDemo() {
+export async function signInDemo(form: FormData) {
   if (!IS_DEMO) redirect("/login")
   await startSession("demo", "Demo")
-  redirect("/")
+  redirect(home(form.get("to")))
 }
 
 export type FormState = { error?: string }
@@ -38,12 +42,13 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   if (!user || !(await checkPassword(password, user.password_hash))) return { error: t("auth.wrong") }
   if (user.status !== "approved") return { error: t("auth.rejected") }
   await startSession(user.id, user.username, user.is_admin)
-  redirect("/")
+  redirect(home(form.get("to")))
 }
 
-export async function signOut() {
+/** redefined: signed out from the redesign, so signing in again opens it */
+export async function signOut(redefined = false) {
   ;(await cookies()).delete({ name: SESSION_COOKIE, path: COOKIE_PATH })
-  redirect("/login")
+  redirect(redefined ? "/login?to=redefined" : "/login")
 }
 
 // ---- Accounts (admins only, from the Accounts page). Nobody can sign up: the admin makes every account. ----

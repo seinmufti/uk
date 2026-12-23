@@ -1,7 +1,7 @@
 "use server"
 
 import { tracked } from "./tracked"
-import { revalidatePath } from "next/cache"
+import { revalidatePath } from "@/lib/revalidate"
 import { z } from "zod"
 import { db, must } from "@/lib/db"
 import { nextReceiptNumber } from "@/lib/data/receipts"

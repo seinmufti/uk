@@ -1,7 +1,7 @@
 import { UserRound } from "lucide-react"
 import Image from "next/image"
 import logo from "@/assets/logo.png"
-import Link from "next/link"
+import Link from "@/components/app-nav"
 import { redirect } from "next/navigation"
 import { Suspense } from "react"
 import { LiveData } from "@/components/live-data"

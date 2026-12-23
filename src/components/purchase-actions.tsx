@@ -1,6 +1,6 @@
 "use client"
 
-import { useRouter } from "next/navigation"
+import { useRouter } from "@/components/app-nav"
 import { deletePurchase } from "@/lib/actions/purchases"
 import { DeleteButton } from "./delete-button"
 

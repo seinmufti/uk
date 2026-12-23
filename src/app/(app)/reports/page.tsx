@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react"
-import Link from "next/link"
+import Link from "@/components/app-nav"
 import { LinkTabs } from "@/components/link-tabs"
 import { PageHeader } from "@/components/page-header"
 import { ZakatPercent } from "@/components/zakat-percent"

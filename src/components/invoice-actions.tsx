@@ -1,7 +1,7 @@
 "use client"
 
 import { Check, FileCheck2, Undo2 } from "lucide-react"
-import { useRouter } from "next/navigation"
+import { useRouter } from "@/components/app-nav"
 import { Button } from "@/components/ui/button"
 import { useI18n } from "@/i18n/provider"
 import { deleteInvoice, makePaymentInvoice, setInvoiceStatus } from "@/lib/actions/invoices"

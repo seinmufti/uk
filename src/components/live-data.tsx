@@ -1,6 +1,6 @@
 "use client"
 
-import { usePathname, useRouter } from "next/navigation"
+import { usePathname, useRouter } from "@/components/app-nav"
 import { useCallback, useEffect, useRef, useTransition } from "react"
 import { appPages } from "@/lib/actions/preload"
 import { featureOf, isEnabled } from "@/lib/features"

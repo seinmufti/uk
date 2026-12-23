@@ -1,6 +1,6 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
+import { revalidatePath } from "@/lib/revalidate"
 import { db, must, quietDb } from "@/lib/db"
 import { getChange, TABLE_RANK, type HistoryRow } from "@/lib/data/history"
 import { fail, type ActionResult } from "./result"

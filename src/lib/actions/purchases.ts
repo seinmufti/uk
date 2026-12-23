@@ -1,7 +1,7 @@
 "use server"
 
 import { tracked } from "./tracked"
-import { revalidatePath } from "next/cache"
+import { revalidatePath } from "@/lib/revalidate"
 import { z } from "zod"
 import { DocSchema, settle, type DocInput } from "@/lib/doc-schema"
 import { PURCHASE_PURPOSES, type PurchasePurpose } from "@/lib/data/types"

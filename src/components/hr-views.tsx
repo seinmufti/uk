@@ -1,8 +1,7 @@
 "use client"
 
 import { Check, CheckCheck, ChevronLeft, ChevronRight, Minus, Pencil, Plus, Undo2 } from "lucide-react"
-import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
+import Link, { usePathname, useRouter } from "@/components/app-nav"
 import { useEffect, useRef, useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"

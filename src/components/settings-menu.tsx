@@ -1,7 +1,8 @@
 "use client"
 
 import { Download, History, Languages, LogOut, Monitor, Moon, Settings, Sun, Users } from "lucide-react"
-import Link from "next/link"
+import Link from "@/components/app-nav"
+import { usePathname } from "next/navigation"
 import { useTheme } from "next-themes"
 import { useTransition } from "react"
 import { Button } from "@/components/ui/button"
@@ -19,6 +20,7 @@ import {
 import { isLocale, LOCALE_NAMES, LOCALES, saveLocale, type Locale } from "@/i18n/locales"
 import { useI18n } from "@/i18n/provider"
 import { signOut } from "@/lib/actions/session"
+import { inRedefined } from "@/lib/redefined"
 
 const THEMES = [
   { value: "light", label: "settings.light", icon: Sun },
@@ -31,6 +33,7 @@ export function SettingsMenu({ admin, username }: { admin: boolean; username: st
   const { t, locale } = useI18n()
   const { theme = "system", setTheme } = useTheme()
   const [pending, start] = useTransition()
+  const path = usePathname()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={t("settings.title")} title={t("settings.title")} />}>
@@ -81,7 +84,7 @@ export function SettingsMenu({ admin, username }: { admin: boolean; username: st
           <Download /> {t("history.backup")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem disabled={pending} onClick={() => start(() => signOut())}>
+        <DropdownMenuItem disabled={pending} onClick={() => start(() => signOut(inRedefined(path)))}>
           <LogOut /> {t("app.signOut")}
           {username && (
             <span className="ms-auto max-w-24 truncate text-xs text-muted-foreground" dir="ltr">

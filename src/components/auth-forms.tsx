@@ -21,11 +21,12 @@ function Error({ state }: { state: FormState }) {
 }
 
 /** Live app: username and password. Accounts are made by the admin; there is no sign-up. */
-export function SignInForm() {
+export function SignInForm({ redefined }: { redefined?: boolean }) {
   const { t } = useI18n()
   const [state, action, pending] = useActionState(signIn, {})
   return (
     <form action={action} className="mt-6 grid gap-4">
+      {redefined && <input type="hidden" name="to" value="redefined" />}
       <Row id="username" label={t("auth.username")} autoComplete="username" autoCapitalize="none" dir="ltr" />
       <Row id="password" label={t("auth.password")} type="password" autoComplete="current-password" dir="ltr" />
       <Error state={state} />

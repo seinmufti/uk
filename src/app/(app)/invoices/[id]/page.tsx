@@ -1,5 +1,5 @@
 import { ArrowLeft, Pencil } from "lucide-react"
-import Link from "next/link"
+import Link from "@/components/app-nav"
 import { notFound } from "next/navigation"
 import { DocPayments } from "@/components/doc-payments"
 import { InvoiceActions } from "@/components/invoice-actions"

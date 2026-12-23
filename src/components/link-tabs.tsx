@@ -1,4 +1,4 @@
-import Link from "next/link"
+import Link from "@/components/app-nav"
 import { cn } from "@/lib/utils"
 
 /** Tabs that are links (?tab=…), so the server renders only the chosen one. */

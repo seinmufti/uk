@@ -1,8 +1,7 @@
 "use client"
 
 import { Pencil } from "lucide-react"
-import Link from "next/link"
-import { useRouter } from "next/navigation"
+import Link, { useRouter } from "@/components/app-nav"
 import { buttonVariants } from "@/components/ui/button"
 import { useI18n } from "@/i18n/provider"
 import { deleteReceipt } from "@/lib/actions/receipts"

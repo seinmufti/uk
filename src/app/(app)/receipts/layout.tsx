@@ -1,5 +1,5 @@
 import { Plus } from "lucide-react"
-import Link from "next/link"
+import Link from "@/components/app-nav"
 import { Amount } from "@/components/amount"
 import { DocList } from "@/components/doc-list"
 import { PageHeader } from "@/components/page-header"

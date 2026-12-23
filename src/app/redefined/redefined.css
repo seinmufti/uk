@@ -1,0 +1,10 @@
+/*
+ * The redesign's look. Everything here applies only while a /redefined page is open (its layout has data-redefined),
+ * dialogs and menus included, so the official app never changes.
+ * Set any colour or size from globals.css here to change it in the redesign, e.g. --primary, --background, --radius.
+ */
+:root:has([data-redefined]) {
+}
+
+.dark:root:has([data-redefined]) {
+}

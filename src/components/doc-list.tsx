@@ -2,7 +2,8 @@
 
 import { Search } from "lucide-react"
 import { HoverLink } from "./hover-link"
-import { useRouter, useSelectedLayoutSegment } from "next/navigation"
+import { useSelectedLayoutSegment } from "next/navigation"
+import { useRouter } from "@/components/app-nav"
 import { useEffect, useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"

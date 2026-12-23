@@ -1,7 +1,7 @@
 "use client"
 
 import { Check, FlaskConical, Plus, RefreshCw, Trash2, UserPlus } from "lucide-react"
-import { useRouter } from "next/navigation"
+import { useRouter } from "@/components/app-nav"
 import { useRef, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
