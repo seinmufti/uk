@@ -26,7 +26,7 @@ const ckb: DeepPartial<Messages> = {
   },
   home: {
     title: "سەرەکی",
-    group: { finance: "دارایی", contacts: "پەیوەندییەکان", assets: "موڵک", hr: "کارمەندان" },
+    group: { finance: "دارایی", contacts: "پەیوەندییەکان", assets: "موڵک", hr: "کارمەندان", tables: "خشتەکان" },
     desc: {
       invoices: "پسوولە بۆ کڕیاران بە USD و IQD",
       receipts: "پارەی وەرگیراو لە کڕیاران، پارەی دراو بە دابینکەران",
@@ -168,7 +168,10 @@ const ckb: DeepPartial<Messages> = {
     title: "داتابەیس ڕێکنەخراوە",
     body: "پرۆژەیەکی Supabase دروست بکە، SQLەکەی ناو supabase/migrations جێبەجێ بکە، پاشان NEXT_PUBLIC_SUPABASE_URL و SUPABASE_SERVICE_ROLE_KEY لە .env.local دابنێ و سێرڤەرەکە دووبارە دەستپێبکەرەوە.",
   },
+  accountPage: { onAccount: "لەسەر حساب", invoices: "پسوولەکان", purchases: "کڕینەکان", debt: "قەرز" },
   customers: {
+    pick: "کڕیارێک هەڵبژێرە بۆ بینینی حسابەکەی.",
+    account: "حسابەکانی کڕیاران",
     title: "کڕیاران",
     new: "کڕیاری نوێ",
     edit: "دەستکاری کڕیار",
@@ -176,6 +179,8 @@ const ckb: DeepPartial<Messages> = {
     invoices: "پسوولەی کڕیار",
   },
   suppliers: {
+    pick: "دابینکەرێک هەڵبژێرە بۆ بینینی حسابەکەی.",
+    account: "حسابەکانی دابینکەران",
     title: "دابینکەران",
     new: "دابینکەری نوێ",
     edit: "دەستکاری دابینکەر",
@@ -233,6 +238,7 @@ const ckb: DeepPartial<Messages> = {
     recordPayment: "تۆمارکردنی پارەدان",
     noPayments: "هێشتا هیچ پارەدانێک تۆمار نەکراوە.",
     title: "پسوولەی کڕیار",
+    plural: "پسوولەکانی کڕیاران",
     new: "پسوولەی نوێ",
     edit: "دەستکاری پسوولە",
     number: "ژمارەی پسوولە #",
@@ -272,6 +278,7 @@ const ckb: DeepPartial<Messages> = {
   },
   purchases: {
     title: "پسوولەی کڕین",
+    plural: "پسوولەکانی کڕین",
     new: "کڕینی نوێ",
     edit: "دەستکاری کڕین",
     number: "ژمارەی کڕین #",
@@ -293,6 +300,8 @@ const ckb: DeepPartial<Messages> = {
     created: "کڕینی {number} دروست کرا",
   },
   inventory: {
+    capitalHistory: "مێژووی سەرمایە",
+    newCapital: "زیادکردنی سەرمایە",
     title: "کۆگا",
     subtitle: "ئەوەی کارەکە خاوەنیەتی: سامانی جێگیر، کاڵا و سەرمایە.",
     new: "زیادکردنی بڕگە",

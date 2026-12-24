@@ -20,6 +20,7 @@ const refresh = () => {
   revalidatePath("/wallet")
   revalidatePath("/reports")
   revalidatePath("/debts")
+  revalidatePath("/customers", "layout")
 }
 
 async function saveInvoiceAction(id: string | null, input: InvoiceInput): Promise<ActionResult<{ id: string; number: number }>> {

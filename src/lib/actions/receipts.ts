@@ -28,6 +28,8 @@ const refresh = () => {
   revalidatePath("/receipts", "layout")
   revalidatePath("/invoices", "layout")
   revalidatePath("/debts")
+  revalidatePath("/customers", "layout")
+  revalidatePath("/suppliers", "layout")
   revalidatePath("/reports")
 }
 
@@ -63,10 +65,12 @@ async function saveReceiptAction(id: string | null, input: ReceiptInput): Promis
     let debtPaid = 0
     if (v.debt_id) {
       const debt = must(await db().from("debts").select("amount_usd, paid_usd").eq("id", v.debt_id).single())
-      const paidBefore = Math.max(0, round2(num(debt.paid_usd) - already("debt_id", v.debt_id)))
+      const paidBefore = Math.max(0, round6(num(debt.paid_usd) - already("debt_id", v.debt_id)))
       const left = round2(num(debt.amount_usd) - paidBefore)
       if (amount > left + 0.005) throw new Error(`Only ${left.toFixed(2)} USD is left on that debt`)
-      debtPaid = round2(paidBefore + amount)
+      // To 6 decimals, so a debt in dinars is paid off to the dinar
+      const sum = round6(paidBefore + amount)
+      debtPaid = sum >= num(debt.amount_usd) - 0.005 ? num(debt.amount_usd) : sum
     }
 
     const values = {
@@ -85,7 +89,7 @@ async function saveReceiptAction(id: string | null, input: ReceiptInput): Promis
     }
     if (old?.debt_id && old.debt_id !== v.debt_id) {
       const d = await db().from("debts").select("paid_usd").eq("id", old.debt_id).maybeSingle()
-      if (d.data) must(await db().from("debts").update({ paid_usd: Math.max(0, round2(num(d.data.paid_usd) - num(old.amount_usd))) }).eq("id", old.debt_id))
+      if (d.data) must(await db().from("debts").update({ paid_usd: Math.max(0, round6(num(d.data.paid_usd) - num(old.amount_usd))) }).eq("id", old.debt_id))
     }
 
     let savedId = id ?? ""
@@ -124,7 +128,7 @@ async function deleteReceiptAction(id: string): Promise<ActionResult> {
     }
     if (r.debt_id) {
       const d = await db().from("debts").select("paid_usd").eq("id", r.debt_id).maybeSingle()
-      if (d.data) must(await db().from("debts").update({ paid_usd: Math.max(0, round2(num(d.data.paid_usd) - num(r.amount_usd))) }).eq("id", r.debt_id))
+      if (d.data) must(await db().from("debts").update({ paid_usd: Math.max(0, round6(num(d.data.paid_usd) - num(r.amount_usd))) }).eq("id", r.debt_id))
     }
     must(await db().from("receipts").delete().eq("id", id))
     refresh()

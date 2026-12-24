@@ -26,7 +26,7 @@ const ar: DeepPartial<Messages> = {
   },
   home: {
     title: "الرئيسية",
-    group: { finance: "المالية", contacts: "جهات التعامل", assets: "الممتلكات", hr: "الموارد البشرية" },
+    group: { finance: "المالية", contacts: "جهات التعامل", assets: "الممتلكات", hr: "الموارد البشرية", tables: "الجداول" },
     desc: {
       invoices: "فوترة الزبائن بالدولار والدينار",
       receipts: "مقبوضات من الزبائن ومدفوعات للموردين",
@@ -168,7 +168,10 @@ const ar: DeepPartial<Messages> = {
     title: "قاعدة البيانات غير مهيأة",
     body: "أنشئ مشروع Supabase، ونفّذ ملفات SQL الموجودة في supabase/migrations، ثم ضع NEXT_PUBLIC_SUPABASE_URL و SUPABASE_SERVICE_ROLE_KEY في الملف .env.local وأعد تشغيل الخادم.",
   },
+  accountPage: { onAccount: "على الحساب", invoices: "الفواتير", purchases: "المشتريات", debt: "دين" },
   customers: {
+    pick: "اختر زبوناً لعرض حسابه.",
+    account: "حسابات الزبائن",
     title: "الزبائن",
     new: "زبون جديد",
     edit: "تعديل الزبون",
@@ -176,6 +179,8 @@ const ar: DeepPartial<Messages> = {
     invoices: "فاتورة الزبون",
   },
   suppliers: {
+    pick: "اختر مورداً لعرض حسابه.",
+    account: "حسابات الموردين",
     title: "الموردون",
     new: "مورد جديد",
     edit: "تعديل المورد",
@@ -233,6 +238,7 @@ const ar: DeepPartial<Messages> = {
     recordPayment: "تسجيل دفعة",
     noPayments: "لم تُسجَّل أي دفعات بعد.",
     title: "فاتورة الزبون",
+    plural: "فواتير الزبائن",
     new: "فاتورة جديدة",
     edit: "تعديل الفاتورة",
     number: "رقم الفاتورة #",
@@ -272,6 +278,7 @@ const ar: DeepPartial<Messages> = {
   },
   purchases: {
     title: "فاتورة الشراء",
+    plural: "فواتير الشراء",
     new: "شراء جديد",
     edit: "تعديل الشراء",
     number: "رقم الشراء #",
@@ -293,6 +300,8 @@ const ar: DeepPartial<Messages> = {
     created: "تم إنشاء الشراء {number}",
   },
   inventory: {
+    capitalHistory: "سجل رأس المال",
+    newCapital: "إضافة رأس مال",
     title: "المخزون",
     subtitle: "ما تملكه الشركة: الأصول الثابتة والمخزون ورأس المال.",
     new: "إضافة مادة",

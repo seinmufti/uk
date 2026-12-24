@@ -14,8 +14,9 @@ import { docNumber, iqd, usd, usdToIqd } from "@/lib/money"
 
 /**
  * Sales invoices (/invoices) and purchase invoices (/purchases): the same list and header for both.
+ * plural: titled in the plural (the redesign).
  */
-export async function DocsLayout({ kind, children }: { kind: DocKind; children: React.ReactNode }) {
+export async function DocsLayout({ kind, plural = false, children }: { kind: DocKind; plural?: boolean; children: React.ReactNode }) {
   const t = await getT()
   const sale = kind === "sale"
   const rows: InvoiceRow[] = await (sale ? listInvoices() : listPurchases())
@@ -31,7 +32,7 @@ export async function DocsLayout({ kind, children }: { kind: DocKind; children: 
         : ({ label: t(r.amount_paid_usd > 0 ? "invoices.partlyPaid" : "invoices.status.unpaid"), tone: "warn" } as const)
   return (
     <div className="flex h-full flex-col">
-      <PageHeader inset={false} title={t(sale ? "invoices.title" : "purchases.title")} />
+      <PageHeader inset={false} title={t(`${sale ? "invoices" : "purchases"}.${plural ? "plural" : "title"}`)} />
       <TwoPane
         list={
           <>

@@ -4,7 +4,7 @@ import { tracked } from "./tracked"
 import { revalidatePath } from "@/lib/revalidate"
 import { z } from "zod"
 import { db, must } from "@/lib/db"
-import { formatMonth, parseISODate, periodRange } from "@/lib/dates"
+import { formatMonth, parseISODate, periodRange, today } from "@/lib/dates"
 import { iqdToUsd, num, round6 } from "@/lib/money"
 import { fail, type ActionResult } from "./result"
 
@@ -42,11 +42,29 @@ const EmployeeSchema = z.object({
 })
 export type EmployeeInput = z.input<typeof EmployeeSchema>
 
+/**
+ * Someone turned off is left out of unpaid months after this one that were already opened (no new months are made
+ * for them); turned on again, they are back in. This month stays as it is, so the days worked can still be paid.
+ */
+async function followActive(id: string, active: boolean) {
+  const { from } = periodRange("monthly", today())
+  must(await db().from("payroll").update({ included: active }).eq("employee_id", id).gt("month", from).is("paid_at", null))
+}
+
+async function setEmployeeActiveAction(id: string, active: boolean) {
+  return attempt(async () => {
+    must(await db().from("employees").update({ active }).eq("id", id))
+    await followActive(id, active)
+  })
+}
+
 async function saveEmployeeAction(id: string | null, input: EmployeeInput) {
   return attempt(async () => {
     const values = EmployeeSchema.parse(input)
     if (id) {
+      const before = must(await db().from("employees").select("active").eq("id", id).single())
       must(await db().from("employees").update(values).eq("id", id))
+      if (before.active !== values.active) await followActive(id, values.active)
       // Their unpaid months follow the new salary and hiring date
       await refreshPayroll(id)
     } else must(await db().from("employees").insert(values))
@@ -331,6 +349,7 @@ async function deletePayrollAction(id: string) {
 }
 
 // Each action is one change in the history (undo / redo as a unit)
+export const setEmployeeActive = tracked(setEmployeeActiveAction)
 export const saveEmployee = tracked(saveEmployeeAction)
 export const deleteEmployee = tracked(deleteEmployeeAction)
 export const addLeave = tracked(addLeaveAction)

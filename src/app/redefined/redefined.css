@@ -8,3 +8,25 @@
 
 .dark:root:has([data-redefined]) {
 }
+
+/* Home tiles: on hover the line at the start of the tile grows round its border, along the top and bottom edges,
+   and draws back when the mouse leaves. Replaces the official app's gliding light, which ran inside the line. */
+@property --reach {
+  syntax: "<percentage>";
+  initial-value: 0%;
+  inherits: false;
+}
+:root:has([data-redefined]) .glow-tile::before {
+  --side: right;
+  inset-block: -1px;
+  inset-inline: -4px -1px;
+  padding: 1px;
+  background: linear-gradient(to var(--side), var(--glow) calc(var(--reach) * 0.4), transparent var(--reach));
+  transition: --reach 0.45s ease-out, opacity 0.45s ease-out;
+}
+[dir="rtl"]:root:has([data-redefined]) .glow-tile::before { --side: left; }
+:root:has([data-redefined]) .glow-tile:hover::before { animation: none; opacity: 1; --reach: 130%; }
+:root:has([data-redefined]) .glow-tile::after { content: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root:has([data-redefined]) .glow-tile::before { transition: none; }
+}

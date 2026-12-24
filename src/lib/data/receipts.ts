@@ -1,7 +1,7 @@
 import "server-only"
 import { db, must } from "@/lib/db"
 import { highestNumberEver } from "./history"
-import { docNumber, num, round2 } from "@/lib/money"
+import { docNumber, num, round2, usdToIqd } from "@/lib/money"
 import type { OpenItem, Receipt, ReceiptKind } from "./types"
 
 /** R-0001 for money received, P-0001 for money paid. */
@@ -36,18 +36,23 @@ export async function nextReceiptNumber(kind: ReceiptKind): Promise<number> {
   return Math.max(row?.number ?? 0, await highestNumberEver("receipts", kind)) + 1
 }
 
+/** What's left of something written in dinars, in dinars at its own rate (undefined for dollars) */
+export const dinarsLeft = (inDinars: boolean, rate: unknown, leftUsd: number): OpenItem["dinars"] =>
+  inDinars && num(rate) > 0 ? { rate: num(rate), remaining: Math.round(usdToIqd(leftUsd, num(rate))) } : undefined
+
 /** Everything still owed: unpaid invoices and receivable debts (money in), payable debts (money out). */
 export async function listOpenItems(): Promise<Record<ReceiptKind, OpenItem[]>> {
   const [invoices, debts] = await Promise.all([
-    db().from("invoices").select("id, number, customer_id, amount_paid_usd, discount_usd, customers(name), invoice_items(total_usd)").eq("status", "unpaid").eq("doc_type", "payment").order("number"),
-    db().from("debts").select("id, direction, party, customer_id, supplier_id, amount_usd, paid_usd, notes").order("date"),
+    db().from("invoices").select("id, number, customer_id, amount_paid_usd, discount_usd, currency_mode, rate_per_100, customers(name), invoice_items(total_usd)").eq("status", "unpaid").eq("doc_type", "payment").order("number"),
+    db().from("debts").select("id, direction, party, customer_id, supplier_id, amount_usd, paid_usd, notes, currency, rate_per_100").order("date"),
   ])
-  type Inv = { id: string; number: number; customer_id: string | null; amount_paid_usd: string; discount_usd: string; customers: { name: string } | null; invoice_items: { total_usd: string }[] }
+  type Inv = { id: string; number: number; customer_id: string | null; amount_paid_usd: string; discount_usd: string; currency_mode: string; rate_per_100: string | null; customers: { name: string } | null; invoice_items: { total_usd: string }[] }
   const inv: OpenItem[] = (must(invoices) as unknown as Inv[]).map((i): OpenItem => ({
     type: "invoice",
     id: i.id,
     label: `Invoice ${docNumber(i.number)}`,
     remaining: round2(Math.max(0, i.invoice_items.reduce((s, x) => s + num(x.total_usd), 0) - num(i.discount_usd)) - num(i.amount_paid_usd)),
+    dinars: dinarsLeft(i.currency_mode === "iqd", i.rate_per_100, Math.max(0, i.invoice_items.reduce((s, x) => s + num(x.total_usd), 0) - num(i.discount_usd)) - num(i.amount_paid_usd)),
     customer_id: i.customer_id,
     supplier_id: null,
     party: i.customers?.name ?? "",
@@ -60,6 +65,7 @@ export async function listOpenItems(): Promise<Record<ReceiptKind, OpenItem[]>> 
     id: d.id,
     label: d.notes || `Debt: ${d.party}`,
     remaining: d.remaining,
+    dinars: dinarsLeft(d.currency === "iqd", d.rate_per_100, num(d.amount_usd) - num(d.paid_usd)),
     customer_id: d.customer_id,
     supplier_id: d.supplier_id,
     party: d.party,

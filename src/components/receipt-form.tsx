@@ -1,7 +1,7 @@
 "use client"
 
 import { ArrowDownLeft, ArrowUpRight, RefreshCw, UserPlus } from "lucide-react"
-import { useRouter } from "@/components/app-nav"
+import { useInRedefined, useRouter } from "@/components/app-nav"
 import { useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -9,9 +9,10 @@ import { Textarea } from "@/components/ui/textarea"
 import { useI18n } from "@/i18n/provider"
 import { saveReceipt } from "@/lib/actions/receipts"
 import { today } from "@/lib/dates"
-import type { AmountCurrency, OpenItem, Party, Receipt, ReceiptKind } from "@/lib/data/types"
-import { iqd, num, usd, usdToIqd } from "@/lib/money"
+import type { AmountCurrency, CurrencyMode, OpenItem, Party, Receipt, ReceiptKind } from "@/lib/data/types"
+import { iqd, iqdToUsd, num, round6, usd, usdToIqd } from "@/lib/money"
 import { cn } from "@/lib/utils"
+import { CurrencyToggle } from "./currency-toggle"
 import { DateInput } from "./date-input"
 import { AREA, Field, NativeSelect } from "./form-bits"
 import { MoneyInput } from "./money-input"
@@ -21,6 +22,8 @@ import { PartyDialog } from "./party-dialog"
 import { useAction } from "./use-action"
 
 const NONE = ""
+/** What's left in USD, exact enough for a dinar one to come back to the dinar */
+const exactLeft = (i: OpenItem) => (i.dinars ? round6(iqdToUsd(i.dinars.remaining, i.dinars.rate)) : i.remaining)
 
 export function ReceiptForm({
   kind: initialKind,
@@ -46,21 +49,25 @@ export function ReceiptForm({
   const { t } = useI18n()
   const router = useRouter()
   const { pending, run } = useAction()
+  const redefined = useInRedefined()
   const [kind, setKind] = useState<ReceiptKind>(initialKind)
   const [parties, setParties] = useState({ in: initialCustomers, out: initialSuppliers })
   const start = preselect ? open[initialKind].find((i) => `${i.type}:${i.id}` === preselect) : undefined
+  // A debt typed by hand has only a name
+  const startParty = start && (initialKind === "in" ? initialCustomers : initialSuppliers).find((p) => p.name.trim().toLowerCase() === start.party.trim().toLowerCase())
   const editingFor = receipt?.invoice_id ? `invoice:${receipt.invoice_id}` : receipt?.debt_id ? `debt:${receipt.debt_id}` : NONE
   const [partyId, setPartyId] = useState(
-    receipt ? ((receipt.kind === "in" ? receipt.customer_id : receipt.supplier_id) ?? NONE) : start ? ((initialKind === "in" ? start.customer_id : start.supplier_id) ?? NONE) : NONE,
+    receipt ? ((receipt.kind === "in" ? receipt.customer_id : receipt.supplier_id) ?? NONE) : start ? ((initialKind === "in" ? start.customer_id : start.supplier_id) ?? startParty?.id ?? NONE) : NONE,
   )
   const [forKey, setForKey] = useState(receipt ? editingFor : start ? preselect! : NONE) // "invoice:<id>" | "debt:<id>" | ""
-  const [amount, setAmount] = useState(receipt ? String(receipt.amount_usd) : start ? String(start.remaining) : "")
+  const [amount, setAmount] = useState(receipt ? String(receipt.amount_usd) : start ? String(redefined ? exactLeft(start) : start.remaining) : "")
   const [date, setDate] = useState(receipt?.date ?? today())
-  const [rate, setRate] = useState(String(receipt?.rate_per_100 ?? liveRate ?? ""))
+  const [rate, setRate] = useState(String(receipt?.rate_per_100 ?? (redefined ? start?.dinars?.rate : undefined) ?? liveRate ?? ""))
   const [notes, setNotes] = useState(receipt?.notes ?? "")
   // The currency the amount is typed in (saved with the receipt, so it shows the same way)
-  const [currency, setCurrency] = useState<AmountCurrency>(receipt?.currency ?? "usd")
+  const [currency, setCurrency] = useState<AmountCurrency>(receipt?.currency ?? (redefined && start?.dinars ? "iqd" : "usd"))
   const [newParty, setNewParty] = useState(false)
+  const [typedInUsd, setTypedInUsd] = useState(false)
 
   const party = parties[kind].find((p) => p.id === partyId)
   // What this party still owes / is owed: matched by id, or by name for debts typed by hand
@@ -69,19 +76,50 @@ export function ReceiptForm({
     : []
   const chosen = items.find((i) => `${i.type}:${i.id}` === forKey)
 
+  // The redesign has three ways to pay: USD, USD → IQD (typed in dollars, paid in dinars at the rate shown) and IQD.
+  // Both of the last two are dinars received, and are saved as that. Only USD → IQD asks for a rate: the others are
+  // saved with the invoice's own (one in dinars), or today's.
+  const mode: CurrencyMode = currency === "usd" ? "usd" : typedInUsd ? "usd_iqd" : "iqd"
+  const usualRate = (item?: OpenItem) => item?.dinars?.rate ?? receipt?.rate_per_100 ?? liveRate ?? 0
+  const noRate = !(usualRate(chosen) > 0)
+  const showRate = !redefined || mode === "usd_iqd" || (mode === "usd" && noRate)
+  const pickMode = (m: CurrencyMode) => {
+    setCurrency(m === "usd" ? "usd" : "iqd")
+    setTypedInUsd(m === "usd_iqd")
+    if (!noRate) setRate(String(usualRate(chosen)))
+  }
+  /** Leaving something written in dinars: back to today's rate, with typed dinars staying as typed */
+  const leaveDinars = () => {
+    if (!redefined || !chosen?.dinars) return
+    const next = usualRate()
+    if (!next) return
+    if (mode === "iqd" && amount) setAmount(String(round6(iqdToUsd(usdToIqd(num(amount), num(rate)), next))))
+    setRate(String(next))
+  }
+
   const switchKind = (k: ReceiptKind) => {
+    leaveDinars()
     setKind(k)
     setPartyId(NONE)
     setForKey(NONE)
   }
   const pickParty = (id: string) => {
+    leaveDinars()
     setPartyId(id)
     setForKey(NONE)
   }
   const pickFor = (key: string) => {
+    leaveDinars()
     setForKey(key)
     const item = items.find((i) => `${i.type}:${i.id}` === key)
-    if (item) setAmount(String(item.remaining))
+    if (!item) return
+    setAmount(String(redefined ? exactLeft(item) : item.remaining))
+    if (redefined && item.dinars) {
+      // Written in dinars: paid in dinars, at its own rate
+      setCurrency("iqd")
+      setTypedInUsd(false)
+      setRate(String(item.dinars.rate))
+    } else if (redefined && chosen?.dinars) setCurrency("usd")
   }
 
   const submit = (e: React.FormEvent) => {
@@ -161,7 +199,7 @@ export function ReceiptForm({
           <option value={NONE}>{t("receipts.onAccount")}</option>
           {items.map((i) => (
             <option key={`${i.type}:${i.id}`} value={`${i.type}:${i.id}`}>
-              {i.label} · {t("receipts.left", { amount: usd(i.remaining) })}
+              {i.label} · {t("receipts.left", { amount: redefined && i.dinars ? iqd(i.dinars.remaining) : usd(i.remaining) })}
             </option>
           ))}
         </NativeSelect>
@@ -169,28 +207,48 @@ export function ReceiptForm({
       </Field>
 
       <div className={cn("grid gap-4", AREA.payment)}>
+        {redefined && (
+          <div>
+            <CurrencyToggle value={mode} onChange={pickMode} />
+          </div>
+        )}
         <Field label={t("receipts.amount")}>
-          <MoneyInput value={amount} onChange={(e) => setAmount(e.target.value)} rate={num(rate)} currency={currency} onCurrencyChange={setCurrency} required />
+          {redefined ? (
+            <MoneyInput
+              // Shown afresh when the way to pay, or the rate behind it, changes
+              key={noRate || mode !== "iqd" ? mode : `iqd:${rate}`}
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              rate={num(rate)}
+              only={mode === "iqd" ? "iqd" : "usd"}
+              onRate={mode === "iqd" && noRate ? (n) => setRate(String(n)) : undefined}
+              required
+            />
+          ) : (
+            <MoneyInput value={amount} onChange={(e) => setAmount(e.target.value)} rate={num(rate)} currency={currency} onCurrencyChange={setCurrency} required />
+          )}
         </Field>
       </div>
 
-      <div className={cn("grid gap-3", AREA.summary)}>
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-          <span className="text-muted-foreground">{t("receipts.exchangeRate")}</span>
-          <div className="flex items-center gap-2">
-            {liveRate && num(rate) !== liveRate && (
-              <Button type="button" variant="ghost" size="sm" onClick={() => setRate(String(liveRate))}>
-                <RefreshCw /> {t("invoices.refreshRate")}
-              </Button>
-            )}
-            <NumberInput  step="any" min="0" value={rate} onChange={(e) => setRate(e.target.value)} required className={cn("w-32 text-end tabular-nums", AREA.rate)} />
+      {showRate && (
+        <div className={cn("grid gap-3", AREA.summary)}>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span className="text-muted-foreground">{t("receipts.exchangeRate")}</span>
+            <div className="flex items-center gap-2">
+              {liveRate && num(rate) !== liveRate && (
+                <Button type="button" variant="ghost" size="sm" onClick={() => setRate(String(liveRate))}>
+                  <RefreshCw /> {t("invoices.refreshRate")}
+                </Button>
+              )}
+              <NumberInput  step="any" min="0" value={rate} onChange={(e) => setRate(e.target.value)} required className={cn("w-32 text-end tabular-nums", AREA.rate)} />
+            </div>
+          </div>
+          <div className="flex items-center justify-between border-t pt-3">
+            <span className="font-medium">{t("receipts.amountIqd")}</span>
+            <span className={cn("text-lg font-semibold tabular-nums", AREA.total)}>{iqd(usdToIqd(num(amount), num(rate)))}</span>
           </div>
         </div>
-        <div className="flex items-center justify-between border-t pt-3">
-          <span className="font-medium">{t("receipts.amountIqd")}</span>
-          <span className={cn("text-lg font-semibold tabular-nums", AREA.total)}>{iqd(usdToIqd(num(amount), num(rate)))}</span>
-        </div>
-      </div>
+      )}
 
       <Field label={t("common.notes")}>
         <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />

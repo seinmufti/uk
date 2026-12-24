@@ -13,17 +13,23 @@ import { fail, type ActionResult } from "./result"
 const optionalText = z.string().trim().nullable().optional()
 const message = (e: unknown) => (e instanceof z.ZodError ? e.issues[0].message : e)
 
+/** Marks the changed pages; a debt is also on its customer's or supplier's account */
+function refresh(paths: string[]) {
+  for (const p of paths) revalidatePath(p)
+  if (paths.includes("/debts")) for (const p of ["/customers/account", "/suppliers/account"]) revalidatePath(p, "layout")
+}
+
 async function upsert(table: string, id: string | null, values: Record<string, unknown>, paths: string[]): Promise<ActionResult> {
   if (id) must(await db().from(table).update(values).eq("id", id))
   else must(await db().from(table).insert(values))
-  for (const p of paths) revalidatePath(p)
+  refresh(paths)
   return { ok: true }
 }
 
 async function remove(table: string, id: string, paths: string[]): Promise<ActionResult> {
   try {
     must(await db().from(table).delete().eq("id", id))
-    for (const p of paths) revalidatePath(p)
+    refresh(paths)
     return { ok: true }
   } catch (e) {
     return fail(e)
@@ -44,7 +50,8 @@ const InventorySchema = z.object({
   rate_per_100: z.coerce.number().positive().nullable().optional(),
 })
 export type InventoryInput = z.input<typeof InventorySchema>
-const INVENTORY_PATHS = ["/inventory", "/reports"]
+// Capital is money in the wallet too, and has its own page in the redesign (/capital)
+const INVENTORY_PATHS = ["/inventory", "/capital", "/wallet", "/reports"]
 
 async function saveInventoryItemAction(id: string | null, input: InventoryInput) {
   try {
@@ -100,7 +107,7 @@ async function payDebtAction(id: string, amount: number): Promise<ActionResult> 
     const debt = must(await db().from("debts").select("amount_usd, paid_usd").eq("id", id).single())
     const paid = Math.min(Number(debt.amount_usd), round6(Number(debt.paid_usd) + amount))
     must(await db().from("debts").update({ paid_usd: paid }).eq("id", id))
-    for (const p of DEBT_PATHS) revalidatePath(p)
+    refresh(DEBT_PATHS)
     return { ok: true }
   } catch (e) {
     return fail(e)

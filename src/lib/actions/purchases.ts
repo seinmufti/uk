@@ -17,6 +17,7 @@ const refresh = () => {
   revalidatePath("/purchases", "layout")
   revalidatePath("/expenses")
   revalidatePath("/debts")
+  revalidatePath("/suppliers", "layout")
   revalidatePath("/inventory")
   revalidatePath("/reports")
 }

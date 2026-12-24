@@ -30,3 +30,6 @@ export function useRouter() {
 
 /** The official path of the current page, in either app */
 export const usePathname = () => officialPath(useNextPathname())
+
+/** Whether this is a page of the redesign, for the few shared components that differ there */
+export const useInRedefined = () => inRedefined(useNextPathname())

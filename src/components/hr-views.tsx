@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Switch } from "@/components/ui/switch"
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
 import { useI18n } from "@/i18n/provider"
@@ -21,6 +22,7 @@ import {
   setPayPeriod,
   setPayrollIncluded,
   saveEmployee,
+  setEmployeeActive,
   setPayrollPaid,
   payPayroll,
   payAllPayroll,
@@ -130,7 +132,17 @@ function EmployeeDialog({ editor }: { editor: ReturnType<typeof useEditor<Return
 
 // ---- Employees list ----
 
-export function EmployeesView({ employees, highlight }: { employees: Employee[]; highlight?: string }) {
+/** On: works here. Off: left the job; kept with their history, but no longer in payroll. */
+function ActiveSwitch({ employee }: { employee: Employee }) {
+  const { t } = useI18n()
+  const { pending, run } = useAction()
+  // Moves at once, while it's being saved
+  const on = pending ? !employee.active : employee.active
+  return <Switch checked={on} disabled={pending} onCheckedChange={(v) => run(() => setEmployeeActive(employee.id, v))} aria-label={`${employee.name}: ${t("hr.active")}`} />
+}
+
+/** onOff: an on / off switch on each row (the redesign) */
+export function EmployeesView({ employees, highlight, onOff = false }: { employees: Employee[]; highlight?: string; onOff?: boolean }) {
   const { t, locale } = useI18n()
   const router = useRouter()
   const editor = useEditor(blankEmployee)
@@ -160,13 +172,14 @@ export function EmployeesView({ employees, highlight }: { employees: Employee[];
               <TableHead className="hidden sm:table-cell">{t("hr.position")}</TableHead>
               <TableHead className="hidden md:table-cell">{t("hr.startDate")}</TableHead>
               <TableHead className="text-end">{t("hr.salary")}</TableHead>
+              {onOff && <TableHead className="w-24 text-center">{t("hr.active")}</TableHead>}
               <TableHead className="w-20" />
             </TableRow>
           </TableHeader>
           <TableBody>
             {employees.length === 0 && (
               <TableRow>
-                <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
+                <TableCell colSpan={onOff ? 6 : 5} className="py-8 text-center text-muted-foreground">
                   {t("hr.emptyEmployees")}
                 </TableCell>
               </TableRow>
@@ -189,6 +202,11 @@ export function EmployeesView({ employees, highlight }: { employees: Employee[];
                 <TableCell className="hidden sm:table-cell">{e.position || "—"}</TableCell>
                 <TableCell className="hidden md:table-cell">{formatDate(e.start_date, locale)}</TableCell>
                 <TableCell className="text-end tabular-nums"><Amount usd={e.base_salary_usd} currency="iqd" rate={e.salary_rate} /></TableCell>
+                {onOff && (
+                  <TableCell className="text-center" onClick={(ev) => ev.stopPropagation()}>
+                    <ActiveSwitch employee={e} />
+                  </TableCell>
+                )}
                 <TableCell onClick={(ev) => ev.stopPropagation()}>
                   <div className="flex justify-end gap-1">
                     <Button variant="ghost" size="icon-sm" aria-label={t("common.edit")} onClick={() => editor.openEdit(e.id, employeeForm(e))}>
@@ -211,7 +229,7 @@ export function EmployeesView({ employees, highlight }: { employees: Employee[];
                 </TableCell>
                 <TableCell className="sm:hidden">{t("hr.totalSalaries")}</TableCell>
                 <TableCell className="text-end tabular-nums"><SplitAmount parts={payroll} /></TableCell>
-                <TableCell />
+                <TableCell colSpan={onOff ? 2 : 1} />
               </TableRow>
             </TableFooter>
           )}
@@ -486,8 +504,23 @@ function RowNet({ row }: { row: PayrollRow }) {
   return <SplitAmount parts={netParts(row, today)} />
 }
 
+/** The employee's name: opens their details to edit (the redesign), or finds them on the Employees page */
+function PayrollName({ row, onOpen }: { row: PayrollRow; onOpen?: (id: string) => void }) {
+  if (onOpen)
+    return (
+      <button type="button" onClick={() => onOpen(row.employee_id)} className="text-start hover:underline">
+        {row.employee_name}
+      </button>
+    )
+  return (
+    <Link href={`/hr?highlight=${row.employee_id}`} className="hover:underline">
+      {row.employee_name}
+    </Link>
+  )
+}
+
 /** One employee's month: tick them in, add bonuses / deductions, pick the pay date. */
-function PayrollLine({ row, onAdd, onEdit }: { row: PayrollRow; onAdd: (kind: PayrollItem["kind"]) => void; onEdit: (item: PayrollItem) => void }) {
+function PayrollLine({ row, onAdd, onEdit, onEmployee }: { row: PayrollRow; onEmployee?: (id: string) => void; onAdd: (kind: PayrollItem["kind"]) => void; onEdit: (item: PayrollItem) => void }) {
   const { t, locale } = useI18n()
   const { pending, run } = useAction()
   const { from: monthStart, to: monthEnd } = periodRange("monthly", row.month)
@@ -505,9 +538,7 @@ function PayrollLine({ row, onAdd, onEdit }: { row: PayrollRow; onAdd: (kind: Pa
         />
       </TableCell>
       <TableCell className="font-medium">
-        <Link href={`/hr?highlight=${row.employee_id}`} className="hover:underline">
-          {row.employee_name}
-        </Link>
+        <PayrollName row={row} onOpen={onEmployee} />
       </TableCell>
       <TableCell className="text-end">
         <Amount usd={row.base_usd} currency="iqd" rate={row.rate_per_100} />
@@ -556,7 +587,7 @@ function PayrollLine({ row, onAdd, onEdit }: { row: PayrollRow; onAdd: (kind: Pa
 }
 
 /** This month's payroll: who's in, when they're paid, how much; pay from here. */
-function PayrollSummary({ rows }: { rows: PayrollRow[] }) {
+function PayrollSummary({ rows, onEmployee }: { rows: PayrollRow[]; onEmployee?: (id: string) => void }) {
   const { t, locale } = useI18n()
   const { pending, run } = useAction()
   const unpaid = rows.filter((r) => !r.paid_at)
@@ -600,9 +631,7 @@ function PayrollSummary({ rows }: { rows: PayrollRow[] }) {
             {rows.map((row) => (
               <TableRow key={row.id}>
                 <TableCell className="font-medium">
-                  <Link href={`/hr?highlight=${row.employee_id}`} className="hover:underline">
-                    {row.employee_name}
-                  </Link>
+                  <PayrollName row={row} onOpen={onEmployee} />
                 </TableCell>
                 <TableCell className="whitespace-nowrap">{row.period_from && row.period_to ? `${formatDate(row.period_from, locale)} → ${formatDate(row.period_to, locale)}` : "—"}</TableCell>
                 <TableCell className="text-end font-semibold">
@@ -674,7 +703,8 @@ function PayrollSummary({ rows }: { rows: PayrollRow[] }) {
   )
 }
 
-export function PayrollView({ month, rows, missing }: { month: string; rows: PayrollRow[]; missing: number }) {
+/** employees: they can be added and edited here too (the redesign) */
+export function PayrollView({ month, rows, missing, employees }: { month: string; rows: PayrollRow[]; missing: number; employees?: Employee[] }) {
   const { t } = useI18n()
   const router = useRouter()
   const { pending, run } = useAction()
@@ -687,6 +717,16 @@ export function PayrollView({ month, rows, missing }: { month: string; rows: Pay
       run(() => generatePayroll(month))
     }
   }, [missing, month, run])
+  const employee = useEditor(blankEmployee)
+  const newEmployee = () => {
+    // Their row is made as soon as they're saved
+    made.current = null
+    employee.openNew()
+  }
+  const editEmployee = employees && ((id: string) => {
+    const e = employees.find((x) => x.id === id)
+    if (e) employee.openEdit(id, employeeForm(e))
+  })
   // The small bonus / deduction form: for which row, and which entry when changing one
   const [editing, setEditing] = useState<{ rowId: string; itemId: string | null } | null>(null)
   const [form, setForm] = useState<ItemForm>(blankItem)
@@ -709,7 +749,14 @@ export function PayrollView({ month, rows, missing }: { month: string; rows: Pay
         title={t("hr.title")}
         tabs={<HrTabs />}
         actions={
-          <MonthSwitch month={month} onChange={(m) => router.push(`/hr/payroll?month=${m}`)} />
+          <>
+            <MonthSwitch month={month} onChange={(m) => router.push(`/hr/payroll?month=${m}`)} />
+            {employees && (
+              <Button onClick={newEmployee}>
+                <Plus /> {t("hr.newEmployee")}
+              </Button>
+            )}
+          </>
         }
       />
       <div className="rounded-lg border">
@@ -735,13 +782,15 @@ export function PayrollView({ month, rows, missing }: { month: string; rows: Pay
               </TableRow>
             )}
             {rows.map((row) => (
-              <PayrollLine key={row.id} row={row} onAdd={(kind) => openItem(row.id, undefined, kind)} onEdit={(item) => openItem(row.id, item)} />
+              <PayrollLine key={row.id} row={row} onAdd={(kind) => openItem(row.id, undefined, kind)} onEdit={(item) => openItem(row.id, item)} onEmployee={editEmployee} />
             ))}
           </TableBody>
         </Table>
       </div>
 
-      <PayrollSummary rows={rows.filter((r) => r.included)} />
+      <PayrollSummary rows={rows.filter((r) => r.included)} onEmployee={editEmployee} />
+
+      {employees && <EmployeeDialog editor={employee} />}
 
       {/* Add or change one bonus / deduction */}
       <FormDialog

@@ -171,6 +171,8 @@ export type OpenItem = {
   id: string
   label: string
   remaining: number
+  /** Written in dinars: its own rate, and exactly what's left of it in dinars */
+  dinars?: { rate: number; remaining: number }
   customer_id: string | null
   supplier_id: string | null
   party: string

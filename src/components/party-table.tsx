@@ -9,6 +9,7 @@ import { useI18n } from "@/i18n/provider"
 import { deleteParty, setPartyArchived } from "@/lib/actions/parties"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
+import { useInRedefined } from "./app-nav"
 import { useAction } from "./use-action"
 import type { Party } from "@/lib/data/types"
 import { DeleteButton } from "./delete-button"
@@ -18,6 +19,7 @@ import { PartyDialog } from "./party-dialog"
 /** The customers or suppliers page: a searchable table with add / edit / delete. */
 export function PartyTable({ table, rows, extra }: { table: "customers" | "suppliers"; rows: Party[]; extra?: Record<string, string> }) {
   const { t } = useI18n()
+  const redefined = useInRedefined()
   const [query, setQuery] = useState("")
   const [editing, setEditing] = useState<Party | null>(null)
   const [open, setOpen] = useState(false)
@@ -61,7 +63,7 @@ export function PartyTable({ table, rows, extra }: { table: "customers" | "suppl
               <TableHead>{t("common.name")}</TableHead>
               <TableHead>{t("common.phone")}</TableHead>
               <TableHead className="hidden md:table-cell">{t("common.address")}</TableHead>
-              {extra && <TableHead className="text-end">{t("customers.invoices")}</TableHead>}
+              {extra && <TableHead className="text-end">{t(redefined ? "invoices.plural" : "customers.invoices")}</TableHead>}
               <TableHead className="w-28" />
             </TableRow>
           </TableHeader>

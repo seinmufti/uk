@@ -25,7 +25,7 @@ const en = {
   },
   home: {
     title: "Home",
-    group: { finance: "Finance", contacts: "Contacts", assets: "Holdings", hr: "HR" },
+    group: { finance: "Finance", contacts: "Contacts", assets: "Holdings", hr: "HR", tables: "Tables" },
     desc: {
       invoices: "Bill customers in USD and IQD",
       receipts: "Money in from customers, out to suppliers",
@@ -167,7 +167,10 @@ const en = {
     title: "Database not configured",
     body: "Create a Supabase project, run the SQL in supabase/migrations, then put NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env.local and restart the server.",
   },
+  accountPage: { onAccount: "On account", invoices: "Invoices", purchases: "Purchases", debt: "Debt" },
   customers: {
+    pick: "Select a customer to see their account.",
+    account: "Customer Accounts",
     title: "Customers",
     new: "New customer",
     edit: "Edit customer",
@@ -175,6 +178,8 @@ const en = {
     invoices: "Customer Invoice",
   },
   suppliers: {
+    pick: "Select a supplier to see their account.",
+    account: "Supplier Accounts",
     title: "Suppliers",
     new: "New supplier",
     edit: "Edit supplier",
@@ -232,6 +237,7 @@ const en = {
     recordPayment: "Record payment",
     noPayments: "No payments recorded yet.",
     title: "Customer Invoice",
+    plural: "Customer Invoices",
     new: "New invoice",
     edit: "Edit invoice",
     number: "Invoice #",
@@ -271,6 +277,7 @@ const en = {
   },
   purchases: {
     title: "Purchase Invoice",
+    plural: "Purchase Invoices",
     new: "New purchase",
     edit: "Edit purchase",
     number: "Purchase #",
@@ -292,6 +299,8 @@ const en = {
     created: "Purchase {number} created",
   },
   inventory: {
+    capitalHistory: "Capital History",
+    newCapital: "Add capital",
     title: "Inventory",
     subtitle: "What the business owns: fixed assets, stock and capital.",
     new: "Add item",
