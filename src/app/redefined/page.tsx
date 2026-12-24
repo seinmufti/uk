@@ -1,6 +1,7 @@
 import { ArrowLeftRight, BarChart3, Banknote, Building2, CalendarCheck, FileText, HandCoins, History, Package, Plus, Receipt, ShoppingCart, Truck, Users, UserSquare2, Wallet } from "lucide-react"
 import { GREEN, HomeSection, RED, type HomeGroup } from "@/components/home-section"
 import { getT } from "@/i18n/server"
+import { cn } from "@/lib/utils"
 
 /** The home's columns */
 const GROUPS: HomeGroup[] = [
@@ -56,34 +57,44 @@ const GROUPS: HomeGroup[] = [
   },
 ]
 
-/** Under the columns, in the middle: the plain lists everything else is made from */
-const TABLES: HomeGroup = {
-  title: "home.group.tables",
-  color: "tables",
-  tiles: [
-    { href: "/customers", label: "nav.customers", icon: Users },
-    { href: "/suppliers", label: "nav.suppliers", icon: Truck },
-    { href: "/hr", label: "hr.employees", icon: UserSquare2 },
+/**
+ * Tables, under the columns: the plain lists everything else is made from. Each sits under the column it used to be
+ * in (same order as GROUPS), so it's found where it was.
+ */
+const TABLES: HomeGroup["tiles"][] = [
+  [
     { href: "/receipts", label: "nav.receipts", icon: ArrowLeftRight },
     { href: "/debts", label: "nav.debts", icon: HandCoins },
-    { href: "/capital", label: "inventory.capitalHistory", icon: History },
   ],
-}
+  [
+    { href: "/customers", label: "nav.customers", icon: Users },
+    { href: "/suppliers", label: "nav.suppliers", icon: Truck },
+  ],
+  [{ href: "/capital", label: "inventory.capitalHistory", icon: History }],
+  [{ href: "/hr", label: "hr.employees", icon: UserSquare2 }],
+]
+
+/** Both parts share it, so their columns line up; wide enough for each name on one line beside its buttons */
+const COLUMNS = "grid gap-x-6 gap-y-6 sm:grid-cols-2 xl:grid-cols-4"
 
 /** The redesign's home: every section as a tile, grouped in columns, with Tables below them. */
 export default async function RedefinedHomePage() {
   const t = await getT()
   return (
-    <div className="mx-auto grid max-w-6xl gap-10 p-4 md:p-8">
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="mx-auto grid max-w-[84rem] gap-10 p-4 md:p-8">
+      <div className={COLUMNS}>
         {GROUPS.map((g) => (
           <HomeSection key={g.title} group={g} t={t} />
         ))}
       </div>
-      {/* Side by side, each as wide as a column */}
-      <div className="mx-auto w-full lg:w-[calc(75%-0.375rem)]">
-        <HomeSection group={TABLES} t={t} row />
-      </div>
+      <section className="grid gap-2">
+        <h2 className="text-center text-xs font-semibold tracking-wide text-slate-600 uppercase dark:text-slate-400">{t("home.group.tables")}</h2>
+        <div className={cn(COLUMNS, "gap-y-2")}>
+          {TABLES.map((tiles) => (
+            <HomeSection key={tiles[0].href} group={{ color: "tables", tiles }} t={t} />
+          ))}
+        </div>
+      </section>
     </div>
   )
 }

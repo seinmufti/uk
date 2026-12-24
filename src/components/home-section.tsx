@@ -21,15 +21,15 @@ const COLORS = {
   tables: { title: "text-slate-600 dark:text-slate-400", tile: "border-s-slate-500 [--glow:var(--color-slate-400)]", icon: "bg-slate-100 text-slate-700 dark:bg-slate-500/20 dark:text-slate-300" },
 }
 
-export type HomeGroup = { title: MessageKey; color: keyof typeof COLORS; tiles: Tile[] }
+export type HomeGroup = { title?: MessageKey; color: keyof typeof COLORS; tiles: Tile[] }
 
-/** A group's tiles for the sections this deployment has; nothing when it has none of them. row: three side by side, under a centred title. */
-export function HomeSection({ group, t, row = false }: { group: HomeGroup; t: Translate; row?: boolean }) {
+/** A group's tiles for the sections this deployment has; nothing when it has none of them. */
+export function HomeSection({ group, t }: { group: HomeGroup; t: Translate }) {
   const g = { ...group, tiles: group.tiles.filter((tile) => { const f = featureOf(tile.href.split("?")[0]); return !f || isEnabled(f) }) }
   if (g.tiles.length === 0) return null
   return (
-    <section className={cn("grid min-w-0 content-start gap-2", row && "sm:grid-cols-3 sm:gap-x-6")}>
-      <h2 className={cn("px-1 text-xs font-semibold tracking-wide uppercase", row && "text-center sm:col-span-full", COLORS[g.color].title)}>{t(g.title)}</h2>
+    <section className="grid min-w-0 content-start gap-2">
+      {g.title && <h2 className={cn("px-1 text-xs font-semibold tracking-wide uppercase", COLORS[g.color].title)}>{t(g.title)}</h2>}
       {g.tiles.map(({ href, label, icon: Icon, buttons = [] }) => (
         <div key={href} className="relative">
           <Link
